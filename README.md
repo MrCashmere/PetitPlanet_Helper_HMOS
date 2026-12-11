@@ -7,7 +7,8 @@
 ## 功能
 
 - 在图鉴中按分类、名称和标签查找物品，查看收藏和套装信息。
-- 按食材反查菜谱，查看烹饪用具；按花色查找杂交亲本。
+- 按食材反查菜谱，也可组合搜索风味、耗时和食用效果。详情列出厨具、备选食材、力气恢复量和售价。
+- 按花色查找杂交亲本。
 - 查看友邻的礼物喜好，勾选已解锁的条目。
 - 按区服筛选兑换码，一键复制并标记使用状态。
 
@@ -23,10 +24,11 @@ cp build-profile.example.json5 build-profile.json5
 
 ## 源码与验证
 
-页面、数据模型和本机存储位于 `entry/src/main/ets/`，原生渲染代码位于 `entry/src/main/cpp/`，图鉴与菜谱位于 `entry/src/main/resources/rawfile/data/`。在项目根目录运行以下命令可检查 ArkTS 源文件的词法闭合情况。
+页面、数据模型和本机存储位于 `entry/src/main/ets/`，原生渲染代码位于 `entry/src/main/cpp/`，图鉴与菜谱位于 `entry/src/main/resources/rawfile/data/`。在项目根目录使用 Node.js 24 运行以下命令，可检查 ArkTS 源文件的词法闭合情况，并验证菜谱数据、筛选与复制功能。
 
 ```sh
 node scripts/tools/check-lexical-closure.mjs
+node scripts/tools/verify-planet-recipes.mjs
 ```
 
 ## 许可证

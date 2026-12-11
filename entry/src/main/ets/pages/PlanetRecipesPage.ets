@@ -17,7 +17,7 @@ import {
   PlanetRecipe, PlanetRecipeApplianceTab, PlanetRecipeDataset, PlanetRecipeFilter, PlanetRecipeIngredient,
   PlanetRecipeQualityFilter, PlanetRecipeRarity, PlanetRecipeTierFilter,
   collectRecipeCategories, filterPlanetRecipes, findRelatedRecipesByIngredient,
-  formatRecipeCopyText, recipeApplianceTab
+  formatRecipeCopyText, formatRecipeEffect, formatRecipeSource, recipeApplianceTab
 } from '../models/PlanetRecipeModels';
 import { PlanetRecipesRouteParam } from '../models/ToolRoutes';
 import { CATALOG_GROUPS, CATALOG_QUALITIES, PlanetCatalogItem, catalogSizeText, filterCatalog, formatCatalogCopyText, relatedCatalog } from '../models/PlanetCatalogModels';
@@ -33,12 +33,14 @@ const APPLIANCES: FloatingTopTabOption[] = [
   new FloatingTopTabOption('all', '全部'), new FloatingTopTabOption('煮锅', '煮锅'),
   new FloatingTopTabOption('榨汁机', '榨汁机'), new FloatingTopTabOption('烤箱', '烤箱')
 ];
-const QUALITIES: PlanetRecipeQualityFilter[] = ['all', '基础', '紫', '金'];
+const QUALITIES: PlanetRecipeQualityFilter[] = ['all', '普通', '蓝', '紫', '金'];
 const TIERS: PlanetRecipeTierFilter[] = ['all', '简单', '招牌', '宴客', '秘制', '生日限定', '奇迹盛宴'];
 const POPULAR_INGREDIENTS: string[] = [
   '海鲜', '鱼类', '虾类', '龙虾', '小麦', '稻米', '番茄', '蘑菇', '草莓', '甜瓜', '竹笋'
 ];
-const POPULAR_EFFECTS: string[] = ['钓鱼之力', '快速翻土', '大力敲伐', '大力播撒', '轻盈潜行', '快乐传递'];
+const POPULAR_EFFECTS: string[] = ['钓鱼之力', '快速翻土', '大力敲伐', '大力播洒', '轻盈潜行', '快乐传递', '神秘的味道'];
+const RECIPE_FLAVORS: string[] = ['甜味', '咸味', '禾夏风味', '塔法风味', '诺森风味'];
+const COOKING_TIMES: string[] = ['10秒', '20秒', '30秒'];
 const SEMIBOLD_WEIGHT: number = 600;
 const DETAIL_SHEET_RADIUS: number = 32;
 const CHIP_WRAP_SPACE: FlexSpaceOptions = { main: LengthMetrics.vp(HwSpace.xs), cross: LengthMetrics.vp(HwSpace.xs) };
@@ -294,9 +296,9 @@ export struct PlanetRecipesPage {
     }
   }
 
-  private lookUpIngredient(ingredient: PlanetRecipeIngredient): void {
+  private lookUpIngredient(name: string): void {
     this.detailOpen = false;
-    this.clearFilters(ingredient.name);
+    this.clearFilters(name);
   }
 
   private lookupTag(tag: string, expanded: boolean): void {
@@ -377,18 +379,10 @@ export struct PlanetRecipesPage {
   }
 
   private tierLabel(recipe: PlanetRecipe): string {
-    if (recipe.tier === '秘制' && recipe.obtainSource.length > 0
-      && recipe.obtainSource !== '自由烹饪' && recipe.obtainSource !== '友邻秘制') {
-      return trResource(`秘制·${recipe.obtainSource}`, this.appLocale);
+    if (recipe.tier === '秘制' && recipe.neighbor) {
+      return trResource(`秘制·${recipe.neighbor}`, this.appLocale);
     }
     return trResource(recipe.tier, this.appLocale);
-  }
-
-  private sourceLabel(recipe: PlanetRecipe): string {
-    if (recipe.tier === '秘制' && recipe.obtainSource !== '自由烹饪' && recipe.obtainSource !== '友邻秘制') {
-      return trResource(`友邻秘制 · ${recipe.obtainSource}`, this.appLocale);
-    }
-    return trResource(recipe.obtainSource, this.appLocale);
   }
 
   private rarityInk(rarity: PlanetRecipeRarity): string {
@@ -429,17 +423,15 @@ export struct PlanetRecipesPage {
     if (recipe.unlockLevel > 0) {
       labels.push(`Lv.${recipe.unlockLevel}`);
     }
+    if (recipe.cookingSeconds) {
+      labels.push(`${recipe.cookingSeconds}秒`);
+    }
     return labels.join(' · ');
   }
 
   private qualityFilterLabel(key: PlanetRecipeQualityFilter): string {
-    if (key === '紫') {
-      return '紫品';
-    }
-    if (key === '金') {
-      return '金品';
-    }
-    return key === 'all' ? '全部品质' : key;
+    if (key === 'all') { return '全部品质'; }
+    return key === '普通' ? key : key + '品';
   }
 
   @Builder
@@ -472,7 +464,7 @@ export struct PlanetRecipesPage {
 
   @Builder
   private qualityPill(recipe: PlanetRecipe) {
-    if (recipe.quality === '紫' || recipe.quality === '金') {
+    if (recipe.quality === '蓝' || recipe.quality === '紫' || recipe.quality === '金') {
       this.pill(trResource(recipe.quality, this.appLocale),
         this.rarityInk(recipe.quality), this.rarityFill(recipe.quality))
     } else {
@@ -497,7 +489,7 @@ export struct PlanetRecipesPage {
               .flexShrink(1)
             if (recipe.catalogItem?.quality) {
               this.catalogQualityPill(recipe.catalogItem.quality)
-            } else if (!this.catalog && (recipe.quality === '紫' || recipe.quality === '金')) {
+            } else if (!this.catalog) {
               this.qualityPill(recipe)
             }
           }
@@ -748,25 +740,38 @@ export struct PlanetRecipesPage {
   }
 
   @Builder
-  private ingredientAction(ingredient: PlanetRecipeIngredient) {
+  private ingredientAction(name: string, rarity: PlanetRecipeRarity) {
     Row({ space: HwSpace.xs }) {
-      Text(trResource(ingredient.name, this.appLocale))
+      Text(trResource(name, this.appLocale))
         .fontSize(13)
-        .fontColor(this.rarityInk(ingredient.rarity))
-      Text(trResource(ingredient.rarity === '普通' ? '普通' : `${ingredient.rarity}稀有`,
-        this.appLocale))
-        .fontSize(12)
-        .fontColor(this.rarityInk(ingredient.rarity))
+        .fontColor(this.rarityInk(rarity))
+      if (rarity !== '普通') {
+        Text(trResource(`${rarity}品`, this.appLocale))
+          .fontSize(12)
+          .fontColor(this.rarityInk(rarity))
+      }
       SymbolGlyph($r('sys.symbol.magnifyingglass'))
         .fontSize(12)
-        .fontColor([this.rarityInk(ingredient.rarity)])
+        .fontColor([this.rarityInk(rarity)])
         .accessibilityLevel('no')
     }
     .padding({ left: HwSpace.sm, right: HwSpace.sm, top: HwSpace.xs, bottom: HwSpace.xs })
-    .backgroundColor(this.rarityFill(ingredient.rarity))
+    .backgroundColor(this.rarityFill(rarity))
     .borderRadius(HwRadius.pill)
-    .accessibilityText(trResource(`查找使用${ingredient.name}的菜谱`, this.appLocale))
-    .onClick((): void => this.lookUpIngredient(ingredient))
+    .accessibilityText(trResource(`查找使用${name}的菜谱`, this.appLocale))
+    .onClick((): void => this.lookUpIngredient(name))
+  }
+
+  @Builder
+  private ingredientSlot(ingredient: PlanetRecipeIngredient) {
+    Row({ space: HwSpace.xs }) {
+      ForEach(ingredient.name.split('/'), (name: string, index: number) => {
+        if (index > 0) {
+          Text(trResource('或', this.appLocale)).fontSize(12).fontColor(this.mutedInk)
+        }
+        this.ingredientAction(name, ingredient.rarity)
+      }, (name: string): string => name)
+    }
   }
 
   @Builder
@@ -881,26 +886,12 @@ export struct PlanetRecipesPage {
         }
         .width('100%')
 
-        Column({ space: HwSpace.sm }) {
-          this.detailInfo(trResource('恢复力气', this.appLocale),
-            recipe.stamina > 0 ? `${recipe.stamina}` : trResource('未标注', this.appLocale))
-          this.detailInfo(trResource('特殊效果', this.appLocale),
-            recipe.effect.length > 0 ? recipe.effect : trResource('无', this.appLocale))
-          if (recipe.obtainSource.length > 0) {
-            this.detailInfo(trResource('获取途径', this.appLocale), this.sourceLabel(recipe))
-          }
-        }
-        .width('100%')
-        .padding(HwSpace.md)
-        .borderRadius(HwRadius.card)
-        .backgroundColor(withAlpha(this.bodyInk, 0.06))
-
         if (recipe.ingredients.length > 0) {
           Column({ space: HwSpace.sm }) {
             Text(trResource('食材', this.appLocale)).fontSize(15).fontWeight(SEMIBOLD_WEIGHT).fontColor(this.bodyInk)
             Flex({ wrap: FlexWrap.Wrap, space: CHIP_WRAP_SPACE }) {
               ForEach(recipe.ingredients, (ingredient: PlanetRecipeIngredient) => {
-                this.ingredientAction(ingredient)
+                this.ingredientSlot(ingredient)
               }, (ingredient: PlanetRecipeIngredient, index: number): string => `${recipe.id}-${index}-${ingredient.name}`)
             }
             .width('100%')
@@ -908,6 +899,32 @@ export struct PlanetRecipesPage {
           .width('100%')
           .alignItems(HorizontalAlign.Start)
         }
+
+        Column({ space: HwSpace.sm }) {
+          this.detailInfo(trResource('恢复力气', this.appLocale),
+            recipe.stamina > 0 ? `${recipe.stamina}` : trResource('未标注', this.appLocale))
+          this.detailInfo(trResource('特殊效果', this.appLocale),
+            recipe.effect.length > 0 ? formatRecipeEffect(recipe) : trResource('无', this.appLocale))
+          if (recipe.cookingSeconds) {
+            this.detailInfo('烹饪时间', `${recipe.cookingSeconds}秒`)
+          }
+          if (recipe.seasoning) {
+            this.detailInfo('调味', recipe.seasoning)
+          }
+          if (recipe.flavor) {
+            this.detailInfo('星系风味', recipe.flavor)
+          }
+          if (recipe.sellPrice) {
+            this.detailInfo('售价', `${recipe.sellPrice}`)
+          }
+          if (recipe.obtainSource.length > 0) {
+            this.detailInfo('获取途径', formatRecipeSource(recipe))
+          }
+        }
+        .width('100%')
+        .padding(HwSpace.md)
+        .borderRadius(HwRadius.card)
+        .backgroundColor(withAlpha(this.bodyInk, 0.06))
       }
       if (this.relatedSet.length) { this.relatedLinks('同套装', this.relatedSet) }
       if (this.relatedRecipes.length) {
@@ -1003,6 +1020,8 @@ export struct PlanetRecipesPage {
             } else {
               this.suggestions(trResource('热门食材', this.appLocale), POPULAR_INGREDIENTS)
               this.suggestions(trResource('特殊效果', this.appLocale), POPULAR_EFFECTS)
+              this.suggestions('调味与风味', RECIPE_FLAVORS)
+              this.suggestions('烹饪时间', COOKING_TIMES)
             }
           }
           .width('100%')
@@ -1034,7 +1053,7 @@ export struct PlanetRecipesPage {
   private searchSheet() {
     GuideSearchLayout({
       title: this.catalog ? '搜索条目' : '搜索菜谱', subtitle: `共 ${this.resultCount} ${this.catalog ? '条' : '道'}`,
-      placeholder: this.catalog ? '中英文名、学名、分组、套装或标签' : '菜名、食材或特效', keyword: this.keyword, clearable: true,
+      placeholder: this.catalog ? '中英文名、学名、分组、套装或标签' : '菜名、食材、特效或风味', keyword: this.keyword, clearable: true,
       leadingSymbol: $r('sys.symbol.arrow_counterclockwise'), leadingLabel: '清除筛选',
       leadingActive: this.hasFilters(),
       onClose: (): void => this.closeSearch(),
