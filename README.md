@@ -2,6 +2,8 @@
 
 星谷小帮手是一款 HarmonyOS 离线游戏资料工具。图鉴和菜谱随应用安装，兑换码的使用标记和友邻收集进度保存在本机。
 
+[下载最新版未签名 HAP](https://github.com/MrCashmere/PetitPlanet_Helper_HMOS/releases/latest)。在发布页的 Assets 中选择 `.hap` 文件，真机安装前需先签名。
+
 ## 功能
 
 - 在图鉴中按分类、名称和标签查找物品，查看收藏和套装信息。
