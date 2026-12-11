@@ -1,6 +1,13 @@
 # 星谷小帮手 · HarmonyOS
 
-星谷小帮手是一款离线游戏资料工具，提供图鉴与菜谱检索、花卉杂交、友邻喜好查询及兑换码收藏。应用使用 ArkTS、ArkUI 和 C++，随包数据位于 `entry/src/main/resources/rawfile/data/`。
+星谷小帮手是一款 HarmonyOS 离线游戏资料工具。图鉴和菜谱随应用安装，兑换码的使用标记和友邻收集进度保存在本机。
+
+## 功能
+
+- 在图鉴中按分类、名称和标签查找物品，查看收藏和套装信息。
+- 按食材反查菜谱，查看烹饪用具；按花色查找杂交亲本。
+- 查看友邻的礼物喜好，勾选已解锁的条目。
+- 按区服筛选兑换码，一键复制并标记使用状态。
 
 ## 构建
 
@@ -11,6 +18,14 @@ cp build-profile.example.json5 build-profile.json5
 ```
 
 用装有 HarmonyOS SDK 26.0.0 及原生工具链的 DevEco Studio 打开项目，选择 `default` 产品构建 HAP。模板生成未签名包。真机安装时，可在 DevEco Studio 中为本机配置签名。
+
+## 源码与验证
+
+页面、数据模型和本机存储位于 `entry/src/main/ets/`，原生渲染代码位于 `entry/src/main/cpp/`，图鉴与菜谱位于 `entry/src/main/resources/rawfile/data/`。在项目根目录运行以下命令可检查 ArkTS 源文件的词法闭合情况。
+
+```sh
+node scripts/tools/check-lexical-closure.mjs
+```
 
 ## 许可证
 
