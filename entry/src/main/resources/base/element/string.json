@@ -1,0 +1,12 @@
+{
+  "string": [
+    {
+      "name": "app_name",
+      "value": "星谷小帮手"
+    },
+    {
+      "name": "smart_grip_reason",
+      "value": "根据握持方向调整搜索按钮位置"
+    }
+  ]
+}

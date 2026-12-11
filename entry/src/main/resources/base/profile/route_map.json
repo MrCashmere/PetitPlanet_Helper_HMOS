@@ -1,0 +1,34 @@
+{
+  "routerMap": [
+    {
+      "name": "planetCodes",
+      "pageSourceFile": "src/main/ets/pages/PlanetCodesPage.ets",
+      "buildFunction": "PlanetCodesBuilder"
+    },
+    {
+      "name": "planetFlowers",
+      "pageSourceFile": "src/main/ets/pages/PlanetFlowersPage.ets",
+      "buildFunction": "PlanetFlowersBuilder"
+    },
+    {
+      "name": "planetNeighbors",
+      "pageSourceFile": "src/main/ets/pages/PlanetNeighborsPage.ets",
+      "buildFunction": "PlanetNeighborsBuilder"
+    },
+    {
+      "name": "planetRecipes",
+      "pageSourceFile": "src/main/ets/pages/PlanetRecipesPage.ets",
+      "buildFunction": "PlanetRecipesBuilder"
+    },
+    {
+      "name": "planetCatalog",
+      "pageSourceFile": "src/main/ets/pages/PlanetCatalogPage.ets",
+      "buildFunction": "PlanetCatalogBuilder"
+    },
+    {
+      "name": "about",
+      "pageSourceFile": "src/main/ets/pages/AboutPage.ets",
+      "buildFunction": "AboutBuilder"
+    }
+  ]
+}

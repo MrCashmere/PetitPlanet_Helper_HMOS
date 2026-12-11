@@ -1,0 +1,10 @@
+{
+  "app": {
+    "bundleName": "com.cashmere.svt",
+    "vendor": "cashmere",
+    "versionCode": 26121106,
+    "versionName": "1.0.0",
+    "icon": "$media:layered_image",
+    "label": "$string:app_name"
+  }
+}
