@@ -4,6 +4,7 @@ import assert from 'node:assert/strict';
 import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { root } from './source-files.mjs';
+import { catalogQualities, harvests } from './planet-harvests.mjs';
 
 const args = process.argv.slice(2);
 const input = args.find(arg => arg !== '--check');
@@ -101,7 +102,7 @@ for (const [key, group, count] of categories) {
       key === 'clothing' ? types[0] ?? row.category : row.category ?? group;
     const tags = unique([row.group, row.subcategory, row.category, ...types, ...Object.values(row.attributes ?? {}).flat(),
       ...(labels.get(row.id)?.values() ?? [])]);
-    const quality = ['普通', '蓝品', '紫品', '金品'][row.qualityCode] ?? '';
+    const quality = catalogQualities[row.qualityCode] ?? '';
     items.push({
       id: key + '-' + identity, sourceId: row.id ?? undefined, group, category, scope, name: row.name,
       nameEn: row.nameEn ?? '', scientificName: row.scientificName ?? '',
@@ -115,6 +116,7 @@ for (const [key, group, count] of categories) {
   for (const row of data.extended ?? []) add(row, '扩展');
   for (const row of data.taskRecords ?? []) add(row, '任务生物');
 }
+items.push(...harvests);
 const keys = new Set(items.map(row => row.id));
 assert.equal(keys.size, items.length);
 assert(sets.every(set => set.memberIds.every(id => keys.has(id))), '套装成员缺失');

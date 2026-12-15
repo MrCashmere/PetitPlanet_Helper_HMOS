@@ -93,7 +93,9 @@ def verify_hap(hap, signed_product, mode, build, expected, java, sdk):
         for name in data:
             require(archive.read(name) == (ROOT / "entry/src/main" / name).read_bytes(), f"数据不一致 {name}")
         items = json.loads(archive.read("resources/rawfile/data/planet-catalog.json"))["items"]
-        require(len(items) == 2098 and sum(row["scope"] == "公测" for row in items) == 1890, "随包图鉴不完整")
+        live = sum(row["scope"] == "公测" for row in items)
+        harvests = [row for row in items if row["group"] == "种植" and row["scope"] == "公测"]
+        require(len(items) == 2344 and live == 2136 and len(harvests) == 246, "随包图鉴不完整")
         for name in ("app_icon.png", "icon_background.png", "icon_foreground.png"):
             resource = "resources/base/media/" + name
             image = archive.read(resource)
@@ -116,7 +118,7 @@ def verify_hap(hap, signed_product, mode, build, expected, java, sdk):
     signature = verify_signature(hap, signed_product, java, sdk)
     print(f"{identity[0]}  {identity[2]} ({identity[1]})  {mode}  arm64-v8a")
     print(f"vendor {app['vendor']}  |  app_name {base[0]}")
-    print(f"sourceMaps.map {len(maps)}  |  声明权限 2  |  图鉴 1890 / 2098  |  {signature}")
+    print(f"sourceMaps.map {len(maps)}  |  声明权限 2  |  图鉴 {live} / {len(items)}  |  {signature}")
 
 
 def verify_app(package, product, mode, build, expected, java, sdk):

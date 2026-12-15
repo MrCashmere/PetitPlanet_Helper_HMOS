@@ -550,11 +550,11 @@ export struct PlanetRecipesPage {
           Row({ space: HwSpace.xs }) {
             ForEach(this.tabs, (tab: FloatingTopTabOption) => {
               SelectChip({
-                label: tab.label, selected: this.appliance === tab.key, materialEnabled: false,
+                label: tab.label, selected: (this.catalog ? this.group : this.appliance) === tab.key, materialEnabled: false,
                 chipHeight: 30, fontSize: 13, minWidth: 0,
                 onSelect: (): void => this.chooseAppliance(tab.key)
               })
-            }, (tab: FloatingTopTabOption): string => `${tab.key}-${this.appliance === tab.key}-${this.accentColor}`)
+            }, (tab: FloatingTopTabOption): string => `${tab.key}-${(this.catalog ? this.group : this.appliance) === tab.key}-${this.accentColor}`)
           }
         }
         .scrollable(ScrollDirection.Horizontal)
@@ -840,10 +840,14 @@ export struct PlanetRecipesPage {
       this.detailInfo('收录范围', item.scope)
       this.detailInfo('分类', item.group + ' · ' + item.category)
       if (item.collection !== item.category) { this.detailInfo('分组', item.collection) }
-      this.detailInfo('编号', item.number || '未标注')
+      if (item.number || item.sourceId === undefined) { this.detailInfo('编号', item.number || '未标注') }
       if (item.sourceId !== undefined && item.number !== String(item.sourceId)) { this.detailInfo('ID', String(item.sourceId)) }
       this.detailInfo('品质', item.quality || '未标注')
       if (item.sizeRange) { this.detailInfo('尺寸', catalogSizeText(item)) }
+      if (item.collectionPoints !== undefined) { this.detailInfo('收藏积分', String(item.collectionPoints)) }
+      if (item.obtainSource) { this.detailInfo('获取途径', item.obtainSource) }
+      if (item.stamina !== undefined) { this.detailInfo('恢复力气', String(item.stamina)) }
+      if (item.sellPrice !== undefined) { this.detailInfo('售价', String(item.sellPrice)) }
       if (item.sets.length) { this.detailInfo('套装', item.sets.join('、')) }
       Flex({ wrap: FlexWrap.Wrap, space: CHIP_WRAP_SPACE }) {
         ForEach(item.tags, (tag: string) => {

@@ -1,0 +1,315 @@
+{
+  "version": "1.0.0",
+  "groups": [
+    {"category": "蔬菜", "collection": "番茄", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "番茄种子 · 格连商店购买", "items": [
+      {"sourceId": 30220, "number": "002", "name": "番茄", "nameEn": "Tomato", "qualityCode": 1, "tags": ["普通果实", "红色蔬菜"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 30219, "number": "001", "name": "瘦小番茄", "nameEn": "Stunted Tomato", "qualityCode": 0, "tags": ["瘦小", "红色蔬菜"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 30221, "number": "003", "name": "奇异番茄", "nameEn": "Strange Tomato", "qualityCode": 2, "tags": ["奇异", "红色蔬菜"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 30222, "number": "004", "name": "丰硕番茄", "nameEn": "Plump Tomato", "qualityCode": 2, "tags": ["丰硕", "红色蔬菜"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 30223, "number": "005", "name": "梦幻果王番茄", "nameEn": "Dreamcrown Tomato", "qualityCode": 3, "tags": ["梦幻果王", "红色蔬菜"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121061, "number": "005", "name": "芝粉果王番茄", "nameEn": "Roseate Crown Tomato", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121062, "number": "005", "name": "瑰黄果王番茄", "nameEn": "Amber Crown Tomato", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121063, "number": "005", "name": "春翠果王番茄", "nameEn": "Jade Crown Tomato", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121064, "number": "005", "name": "紫霓果王番茄", "nameEn": "Nebula Crown Tomato", "qualityCode": 3, "tags": ["焕彩果王", "紫色蔬菜"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "辣椒", "tags": ["蔬菜作物", "1天成熟", "收获1茬", "塔法"], "obtainSource": "辣椒种子 · 格连商店购买", "items": [
+      {"sourceId": 120082, "number": "017", "name": "辣椒", "nameEn": "Pepper", "qualityCode": 1, "tags": ["普通果实", "红色蔬菜"], "sellPrice": 12, "collectionPoints": 10},
+      {"sourceId": 120081, "number": "016", "name": "瘦小辣椒", "nameEn": "Stunted Pepper", "qualityCode": 0, "tags": ["瘦小", "红色蔬菜"], "sellPrice": 6, "collectionPoints": 5},
+      {"sourceId": 120083, "number": "018", "name": "奇异辣椒", "nameEn": "Strange Pepper", "qualityCode": 2, "tags": ["奇异", "黄色蔬菜"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120084, "number": "019", "name": "丰硕辣椒", "nameEn": "Plump Pepper", "qualityCode": 2, "tags": ["丰硕", "红色蔬菜"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120085, "number": "020", "name": "梦幻果王辣椒", "nameEn": "Dreamcrown Pepper", "qualityCode": 3, "tags": ["梦幻果王", "黄色蔬菜"], "sellPrice": 150, "collectionPoints": 30},
+      {"sourceId": 121021, "number": "020", "name": "莲紫果王辣椒", "nameEn": "Lilac Crown Pepper", "qualityCode": 3, "tags": ["焕彩果王", "紫色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121022, "number": "020", "name": "春翠果王辣椒", "nameEn": "Jade Crown Pepper", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121023, "number": "020", "name": "芝粉果王辣椒", "nameEn": "Roseate Crown Pepper", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121024, "number": "020", "name": "蓝霜果王辣椒", "nameEn": "Frost Crown Pepper", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 270, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "土豆", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "土豆种子 · 格连商店购买", "items": [
+      {"sourceId": 120040, "number": "032", "name": "土豆", "nameEn": "Potato", "qualityCode": 1, "tags": ["普通果实", "黄色蔬菜"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120039, "number": "031", "name": "瘦小土豆", "nameEn": "Stunted Potato", "qualityCode": 0, "tags": ["瘦小", "黄色蔬菜"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120041, "number": "033", "name": "奇异土豆", "nameEn": "Strange Potato", "qualityCode": 2, "tags": ["奇异", "红色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120042, "number": "034", "name": "丰硕土豆", "nameEn": "Plump Potato", "qualityCode": 2, "tags": ["丰硕", "黄色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120043, "number": "035", "name": "梦幻果王土豆", "nameEn": "Dreamcrown Potato", "qualityCode": 3, "tags": ["梦幻果王", "红色蔬菜"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121009, "number": "035", "name": "芝粉果王土豆", "nameEn": "Roseate Crown Potato", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121010, "number": "035", "name": "瑰黄果王土豆", "nameEn": "Amber Crown Potato", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121011, "number": "035", "name": "春翠果王土豆", "nameEn": "Jade Crown Potato", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121012, "number": "035", "name": "紫霓果王土豆", "nameEn": "Nebula Crown Potato", "qualityCode": 3, "tags": ["焕彩果王", "紫色蔬菜"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "卷心菜", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "卷心菜种子 · 格连商店购买", "items": [
+      {"sourceId": 120068, "number": "042", "name": "卷心菜", "nameEn": "Cabbage", "qualityCode": 1, "tags": ["普通果实", "绿色蔬菜"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120067, "number": "041", "name": "瘦小卷心菜", "nameEn": "Stunted Cabbage", "qualityCode": 0, "tags": ["瘦小", "绿色蔬菜"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120069, "number": "043", "name": "奇异卷心菜", "nameEn": "Strange Cabbage", "qualityCode": 2, "tags": ["奇异", "紫色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120070, "number": "044", "name": "丰硕卷心菜", "nameEn": "Plump Cabbage", "qualityCode": 2, "tags": ["丰硕", "绿色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120071, "number": "045", "name": "梦幻果王卷心菜", "nameEn": "Dreamcrown Cabbage", "qualityCode": 3, "tags": ["梦幻果王", "紫色蔬菜"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121017, "number": "045", "name": "芝粉果王卷心菜", "nameEn": "Roseate Crown Cabbage", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121018, "number": "045", "name": "瑰黄果王卷心菜", "nameEn": "Amber Crown Cabbage", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121019, "number": "045", "name": "晴蓝果王卷心菜", "nameEn": "Azure Crown Cabbage", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121020, "number": "045", "name": "黄雾果王卷心菜", "nameEn": "Honeyhaze Crown Cabbage", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "黄瓜", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "黄瓜种子 · 格连商店购买", "items": [
+      {"sourceId": 120124, "number": "057", "name": "黄瓜", "nameEn": "Cucumber", "qualityCode": 1, "tags": ["普通果实", "绿色蔬菜"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120123, "number": "056", "name": "瘦小黄瓜", "nameEn": "Stunted Cucumber", "qualityCode": 0, "tags": ["瘦小", "绿色蔬菜"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120125, "number": "058", "name": "奇异黄瓜", "nameEn": "Strange Cucumber", "qualityCode": 2, "tags": ["奇异", "黄色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120126, "number": "059", "name": "丰硕黄瓜", "nameEn": "Plump Cucumber", "qualityCode": 2, "tags": ["丰硕", "绿色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120127, "number": "060", "name": "梦幻果王黄瓜", "nameEn": "Dreamcrown Cucumber", "qualityCode": 3, "tags": ["梦幻果王", "黄色蔬菜"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121033, "number": "060", "name": "晴蓝果王黄瓜", "nameEn": "Azure Crown Cucumber", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121034, "number": "060", "name": "芝粉果王黄瓜", "nameEn": "Roseate Crown Cucumber", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121035, "number": "060", "name": "瑰黄果王黄瓜", "nameEn": "Amber Crown Cucumber", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121036, "number": "060", "name": "炽阳果王黄瓜", "nameEn": "Sunflare Crown Cucumber", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "胡萝卜", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "胡萝卜种子 · 格连商店购买", "items": [
+      {"sourceId": 120138, "number": "062", "name": "胡萝卜", "nameEn": "Carrot", "qualityCode": 1, "tags": ["普通果实", "黄色蔬菜"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120137, "number": "061", "name": "瘦小胡萝卜", "nameEn": "Stunted Carrot", "qualityCode": 0, "tags": ["瘦小", "黄色蔬菜"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120139, "number": "063", "name": "奇异胡萝卜", "nameEn": "Strange Carrot", "qualityCode": 2, "tags": ["奇异", "红色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120140, "number": "064", "name": "丰硕胡萝卜", "nameEn": "Plump Carrot", "qualityCode": 2, "tags": ["丰硕", "黄色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120141, "number": "065", "name": "梦幻果王胡萝卜", "nameEn": "Dreamcrown Carrot", "qualityCode": 3, "tags": ["梦幻果王", "红色蔬菜"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121037, "number": "065", "name": "湖青果王胡萝卜", "nameEn": "Aqua Crown Carrot", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121038, "number": "065", "name": "春翠果王胡萝卜", "nameEn": "Jade Crown Carrot", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121039, "number": "065", "name": "莲紫果王胡萝卜", "nameEn": "Lilac Crown Carrot", "qualityCode": 3, "tags": ["焕彩果王", "紫色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121040, "number": "065", "name": "黄雾果王胡萝卜", "nameEn": "Honeyhaze Crown Carrot", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "茄子", "tags": ["蔬菜作物", "2天成熟", "收获3茬"], "obtainSource": "茄子种子 · 格连商店购买", "items": [
+      {"sourceId": 120152, "number": "067", "name": "茄子", "nameEn": "Eggplant", "qualityCode": 1, "tags": ["普通果实", "紫色蔬菜"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120151, "number": "066", "name": "瘦小茄子", "nameEn": "Stunted Eggplant", "qualityCode": 0, "tags": ["瘦小", "紫色蔬菜"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120153, "number": "068", "name": "奇异茄子", "nameEn": "Strange Eggplant", "qualityCode": 2, "tags": ["奇异", "紫色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120154, "number": "069", "name": "丰硕茄子", "nameEn": "Plump Eggplant", "qualityCode": 2, "tags": ["丰硕", "紫色蔬菜"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120155, "number": "070", "name": "梦幻果王茄子", "nameEn": "Dreamcrown Eggplant", "qualityCode": 3, "tags": ["梦幻果王", "紫色蔬菜"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121041, "number": "070", "name": "瑰黄果王茄子", "nameEn": "Amber Crown Eggplant", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121042, "number": "070", "name": "湖青果王茄子", "nameEn": "Aqua Crown Eggplant", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121043, "number": "070", "name": "春翠果王茄子", "nameEn": "Jade Crown Eggplant", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121044, "number": "070", "name": "炽阳果王茄子", "nameEn": "Sunflare Crown Eggplant", "qualityCode": 3, "tags": ["焕彩果王", "红色蔬菜"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "大蒜", "tags": ["蔬菜作物", "1天成熟", "收获1茬", "蒜园屿"], "obtainSource": "大蒜种子 · 星屿探索（禾夏H83区）", "items": [
+      {"sourceId": 120166, "number": "072", "name": "大蒜", "nameEn": "Garlic", "qualityCode": 1, "tags": ["普通果实", "黄色蔬菜"], "sellPrice": 12, "collectionPoints": 10},
+      {"sourceId": 120165, "number": "071", "name": "瘦小大蒜", "nameEn": "Stunted Garlic", "qualityCode": 0, "tags": ["瘦小", "黄色蔬菜"], "sellPrice": 6, "collectionPoints": 5},
+      {"sourceId": 120167, "number": "073", "name": "奇异大蒜", "nameEn": "Strange Garlic", "qualityCode": 2, "tags": ["奇异", "紫色蔬菜"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120168, "number": "074", "name": "丰硕大蒜", "nameEn": "Plump Garlic", "qualityCode": 2, "tags": ["丰硕", "黄色蔬菜"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120169, "number": "075", "name": "梦幻果王大蒜", "nameEn": "Dreamcrown Garlic", "qualityCode": 3, "tags": ["梦幻果王", "紫色蔬菜"], "sellPrice": 150, "collectionPoints": 30},
+      {"sourceId": 121045, "number": "075", "name": "春翠果王大蒜", "nameEn": "Jade Crown Garlic", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121046, "number": "075", "name": "湖青果王大蒜", "nameEn": "Aqua Crown Garlic", "qualityCode": 3, "tags": ["焕彩果王", "绿色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121047, "number": "075", "name": "莲紫果王大蒜", "nameEn": "Lilac Crown Garlic", "qualityCode": 3, "tags": ["焕彩果王", "紫色蔬菜"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121048, "number": "075", "name": "黄雾果王大蒜", "nameEn": "Honeyhaze Crown Garlic", "qualityCode": 3, "tags": ["焕彩果王", "黄色蔬菜"], "sellPrice": 270, "collectionPoints": 30}
+    ]},
+    {"category": "蔬菜", "collection": "野外蔬菜", "tags": ["野外蔬菜"], "items": [
+      {"sourceId": 30268, "number": "", "name": "竹笋", "nameEn": "Bamboo Shoot", "qualityCode": 0, "tags": ["竹子", "绿色蔬菜", "禾夏H83区星屿特产", "竹夜屿"], "sellPrice": 2, "obtainSource": "摇晃竹子或伐木后拾取"}
+    ]},
+    {"category": "水果", "collection": "甜瓜", "tags": ["水果作物", "2天成熟", "收获3茬", "禾夏"], "obtainSource": "甜瓜种子 · 格连商店购买", "items": [
+      {"sourceId": 120008, "number": "012", "name": "甜瓜", "nameEn": "Melon", "qualityCode": 1, "tags": ["普通果实", "黄色水果", "绿色水果"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 120007, "number": "011", "name": "瘦小甜瓜", "nameEn": "Stunted Melon", "qualityCode": 0, "tags": ["瘦小", "黄色水果", "绿色水果"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 120009, "number": "013", "name": "奇异甜瓜", "nameEn": "Strange Melon", "qualityCode": 2, "tags": ["奇异", "黄色水果", "绿色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120010, "number": "014", "name": "丰硕甜瓜", "nameEn": "Plump Melon", "qualityCode": 2, "tags": ["丰硕", "黄色水果", "绿色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120011, "number": "015", "name": "梦幻果王甜瓜", "nameEn": "Dreamcrown Melon", "qualityCode": 3, "tags": ["梦幻果王", "黄色水果", "绿色水果"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121001, "number": "015", "name": "芝粉果王甜瓜", "nameEn": "Roseate Crown Melon", "qualityCode": 3, "tags": ["焕彩果王", "红色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121002, "number": "015", "name": "湖青果王甜瓜", "nameEn": "Aqua Crown Melon", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121003, "number": "015", "name": "莲紫果王甜瓜", "nameEn": "Lilac Crown Melon", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121004, "number": "015", "name": "蓝霜果王甜瓜", "nameEn": "Frost Crown Melon", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "百香果", "tags": ["水果作物", "2天成熟", "收获3茬"], "obtainSource": "百香果种子 · 云果友邻事件", "items": [
+      {"sourceId": 30261, "number": "027", "name": "百香果", "nameEn": "Passion Fruit", "qualityCode": 1, "tags": ["普通果实"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 30260, "number": "026", "name": "瘦小百香果", "nameEn": "Stunted Passion Fruit", "qualityCode": 0, "tags": ["瘦小"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 30262, "number": "028", "name": "奇异百香果", "nameEn": "Strange Passion Fruit", "qualityCode": 2, "tags": ["奇异", "黄色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 30263, "number": "029", "name": "丰硕百香果", "nameEn": "Plump Passion Fruit", "qualityCode": 2, "tags": ["丰硕"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 30264, "number": "030", "name": "梦幻果王百香果", "nameEn": "Dreamcrown Passion Fruit", "qualityCode": 3, "tags": ["梦幻果王", "黄色水果"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121065, "number": "030", "name": "芝粉果王百香果", "nameEn": "Roseate Crown Passion Fruit", "qualityCode": 3, "tags": ["焕彩果王", "红色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121066, "number": "030", "name": "春翠果王百香果", "nameEn": "Jade Crown Passion Fruit", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121067, "number": "030", "name": "晴蓝果王百香果", "nameEn": "Azure Crown Passion Fruit", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121068, "number": "030", "name": "翠雨果王百香果", "nameEn": "Peridot Crown Passion Fruit", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "菠萝", "tags": ["水果作物", "2天成熟", "收获3茬"], "obtainSource": "菠萝种子 · 格连商店购买", "items": [
+      {"sourceId": 120054, "number": "037", "name": "菠萝", "nameEn": "Pineapple", "qualityCode": 1, "tags": ["普通果实", "黄色水果"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 120053, "number": "036", "name": "瘦小菠萝", "nameEn": "Stunted Pineapple", "qualityCode": 0, "tags": ["瘦小", "黄色水果"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 120055, "number": "038", "name": "奇异菠萝", "nameEn": "Strange Pineapple", "qualityCode": 2, "tags": ["奇异", "红色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120056, "number": "039", "name": "丰硕菠萝", "nameEn": "Plump Pineapple", "qualityCode": 2, "tags": ["丰硕", "黄色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120057, "number": "040", "name": "梦幻果王菠萝", "nameEn": "Dreamcrown Pineapple", "qualityCode": 3, "tags": ["梦幻果王", "红色水果"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121013, "number": "040", "name": "芝粉果王菠萝", "nameEn": "Roseate Crown Pineapple", "qualityCode": 3, "tags": ["焕彩果王", "红色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121014, "number": "040", "name": "晴蓝果王菠萝", "nameEn": "Azure Crown Pineapple", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121015, "number": "040", "name": "春翠果王菠萝", "nameEn": "Jade Crown Pineapple", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121016, "number": "040", "name": "翠雨果王菠萝", "nameEn": "Peridot Crown Pineapple", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "草莓", "tags": ["水果作物", "2天成熟", "收获3茬"], "obtainSource": "草莓种子 · 格连商店购买", "items": [
+      {"sourceId": 120110, "number": "052", "name": "草莓", "nameEn": "Strawberry", "qualityCode": 1, "tags": ["普通果实", "红色水果"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 120109, "number": "051", "name": "瘦小草莓", "nameEn": "Stunted Strawberry", "qualityCode": 0, "tags": ["瘦小", "红色水果"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 120111, "number": "053", "name": "奇异草莓", "nameEn": "Strange Strawberry", "qualityCode": 2, "tags": ["奇异", "红色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120112, "number": "054", "name": "丰硕草莓", "nameEn": "Plump Strawberry", "qualityCode": 2, "tags": ["丰硕", "红色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120113, "number": "055", "name": "梦幻果王草莓", "nameEn": "Dreamcrown Strawberry", "qualityCode": 3, "tags": ["梦幻果王", "红色水果"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121029, "number": "055", "name": "瑰黄果王草莓", "nameEn": "Amber Crown Strawberry", "qualityCode": 3, "tags": ["焕彩果王", "黄色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121030, "number": "055", "name": "晴蓝果王草莓", "nameEn": "Azure Crown Strawberry", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121031, "number": "055", "name": "莲紫果王草莓", "nameEn": "Lilac Crown Strawberry", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121032, "number": "055", "name": "蓝霜果王草莓", "nameEn": "Frost Crown Strawberry", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "火龙果", "tags": ["水果作物", "1天成熟", "收获1茬", "果园屿"], "obtainSource": "火龙果种子 · 星屿探索（塔法T31区）", "items": [
+      {"sourceId": 120180, "number": "077", "name": "火龙果", "nameEn": "Dragon Fruit", "qualityCode": 1, "tags": ["普通果实", "红色水果"], "sellPrice": 12, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 120179, "number": "076", "name": "瘦小火龙果", "nameEn": "Stunted Dragon Fruit", "qualityCode": 0, "tags": ["瘦小", "红色水果"], "sellPrice": 6, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 120181, "number": "078", "name": "奇异火龙果", "nameEn": "Strange Dragon Fruit", "qualityCode": 2, "tags": ["奇异", "黄色水果"], "sellPrice": 25, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120182, "number": "079", "name": "丰硕火龙果", "nameEn": "Plump Dragon Fruit", "qualityCode": 2, "tags": ["丰硕", "红色水果"], "sellPrice": 25, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120183, "number": "080", "name": "梦幻果王火龙果", "nameEn": "Dreamcrown Dragon Fruit", "qualityCode": 3, "tags": ["梦幻果王", "黄色水果"], "sellPrice": 150, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121049, "number": "080", "name": "莲紫果王火龙果", "nameEn": "Lilac Crown Dragon Fruit", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 225, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121050, "number": "080", "name": "晴蓝果王火龙果", "nameEn": "Azure Crown Dragon Fruit", "qualityCode": 3, "tags": ["焕彩果王", "蓝色水果"], "sellPrice": 225, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121051, "number": "080", "name": "春翠果王火龙果", "nameEn": "Jade Crown Dragon Fruit", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 225, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121052, "number": "080", "name": "紫霓果王火龙果", "nameEn": "Nebula Crown Dragon Fruit", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 270, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "蓝莓", "tags": ["水果作物", "2天成熟", "收获3茬", "雪莓屿"], "obtainSource": "蓝莓种子 · 星屿探索（沐雪季·禾夏H84区）", "items": [
+      {"sourceId": 120208, "number": "082", "name": "蓝莓", "nameEn": "Blueberry", "qualityCode": 1, "tags": ["普通果实", "蓝色水果"], "sellPrice": 24, "stamina": 15, "collectionPoints": 10},
+      {"sourceId": 120207, "number": "081", "name": "瘦小蓝莓", "nameEn": "Stunted Blueberry", "qualityCode": 0, "tags": ["瘦小", "红色水果"], "sellPrice": 12, "stamina": 15, "collectionPoints": 5},
+      {"sourceId": 120209, "number": "083", "name": "奇异蓝莓", "nameEn": "Strange Blueberry", "qualityCode": 2, "tags": ["奇异", "红色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120210, "number": "084", "name": "丰硕蓝莓", "nameEn": "Plump Blueberry", "qualityCode": 2, "tags": ["丰硕", "蓝色水果"], "sellPrice": 50, "stamina": 35, "collectionPoints": 15},
+      {"sourceId": 120211, "number": "085", "name": "梦幻果王蓝莓", "nameEn": "Dreamcrown Blueberry", "qualityCode": 3, "tags": ["梦幻果王", "红色水果"], "sellPrice": 300, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121053, "number": "085", "name": "湖青果王蓝莓", "nameEn": "Aqua Crown Blueberry", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121054, "number": "085", "name": "瑰黄果王蓝莓", "nameEn": "Amber Crown Blueberry", "qualityCode": 3, "tags": ["焕彩果王", "黄色水果"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121055, "number": "085", "name": "莲紫果王蓝莓", "nameEn": "Lilac Crown Blueberry", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "stamina": 120, "collectionPoints": 30},
+      {"sourceId": 121056, "number": "085", "name": "翠雨果王蓝莓", "nameEn": "Peridot Crown Blueberry", "qualityCode": 3, "tags": ["焕彩果王", "绿色水果"], "sellPrice": 540, "stamina": 120, "collectionPoints": 30}
+    ]},
+    {"category": "水果", "collection": "树生水果", "tags": ["树生水果"], "items": [
+      {"sourceId": 30169, "number": "", "name": "李子", "nameEn": "Plum", "qualityCode": 0, "tags": ["李树", "禾夏"], "sellPrice": 2, "stamina": 15, "obtainSource": "摇晃李树或伐木后拾取"},
+      {"sourceId": 30265, "number": "", "name": "牛油果", "nameEn": "Avocado", "qualityCode": 0, "tags": ["牛油果树", "星屿特产"], "sellPrice": 2, "stamina": 15, "obtainSource": "摇晃牛油果树或伐木后拾取"},
+      {"sourceId": 30266, "number": "", "name": "芒果", "nameEn": "Mango", "qualityCode": 0, "tags": ["芒果树", "黄色水果", "塔法"], "sellPrice": 2, "stamina": 15, "obtainSource": "摇晃芒果树或伐木后拾取"},
+      {"sourceId": 30267, "number": "", "name": "仙人掌果", "nameEn": "Cactus Fruit", "qualityCode": 0, "tags": ["仙人掌", "黄色水果", "塔法T31区星屿特产", "掌刺屿"], "sellPrice": 2, "stamina": 15, "obtainSource": "摇晃仙人掌或伐木后拾取"},
+      {"sourceId": 30161, "number": "", "name": "苹果", "nameEn": "Apple", "qualityCode": 0, "tags": ["苹果树", "红色水果", "星屿特产"], "sellPrice": 2, "stamina": 15, "obtainSource": "摇晃苹果树或伐木后拾取"}
+    ]},
+    {"category": "谷物", "collection": "小麦", "tags": ["谷类作物", "1天成熟", "收获1茬"], "obtainSource": "小麦种子 · 格连商店购买", "items": [
+      {"sourceId": 30215, "number": "007", "name": "小麦", "nameEn": "Wheat", "qualityCode": 1, "tags": ["普通果实"], "sellPrice": 12, "collectionPoints": 10},
+      {"sourceId": 30214, "number": "006", "name": "瘦小小麦", "nameEn": "Stunted Wheat", "qualityCode": 0, "tags": ["瘦小"], "sellPrice": 6, "collectionPoints": 5},
+      {"sourceId": 30216, "number": "008", "name": "奇异小麦", "nameEn": "Strange Wheat", "qualityCode": 2, "tags": ["奇异"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 30217, "number": "009", "name": "丰硕小麦", "nameEn": "Plump Wheat", "qualityCode": 2, "tags": ["丰硕"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 30218, "number": "010", "name": "梦幻果王小麦", "nameEn": "Dreamcrown Wheat", "qualityCode": 3, "tags": ["梦幻果王"], "sellPrice": 150, "collectionPoints": 30},
+      {"sourceId": 121057, "number": "010", "name": "湖青果王小麦", "nameEn": "Aqua Crown Wheat", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121058, "number": "010", "name": "芝粉果王小麦", "nameEn": "Roseate Crown Wheat", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121059, "number": "010", "name": "春翠果王小麦", "nameEn": "Jade Crown Wheat", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121060, "number": "010", "name": "青云果王小麦", "nameEn": "Cerulean Crown Wheat", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 270, "collectionPoints": 30}
+    ]},
+    {"category": "谷物", "collection": "水稻", "tags": ["谷类作物", "1天成熟", "收获1茬", "禾夏"], "obtainSource": "水稻种子 · 格连商店购买", "items": [
+      {"sourceId": 120027, "number": "022", "name": "水稻", "nameEn": "Rice", "qualityCode": 1, "tags": ["普通果实", "稻米"], "sellPrice": 12, "collectionPoints": 10},
+      {"sourceId": 120026, "number": "021", "name": "瘦小水稻", "nameEn": "Stunted Rice", "qualityCode": 0, "tags": ["瘦小", "稻米"], "sellPrice": 6, "collectionPoints": 5},
+      {"sourceId": 120028, "number": "023", "name": "奇异水稻", "nameEn": "Strange Rice", "qualityCode": 2, "tags": ["奇异", "稻米"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120029, "number": "024", "name": "丰硕水稻", "nameEn": "Plump Rice", "qualityCode": 2, "tags": ["丰硕", "稻米"], "sellPrice": 25, "collectionPoints": 15},
+      {"sourceId": 120030, "number": "025", "name": "梦幻果王水稻", "nameEn": "Dreamcrown Rice", "qualityCode": 3, "tags": ["梦幻果王", "稻米"], "sellPrice": 150, "collectionPoints": 30},
+      {"sourceId": 121005, "number": "025", "name": "莲紫果王水稻", "nameEn": "Lilac Crown Rice", "qualityCode": 3, "tags": ["焕彩果王", "稻米"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121006, "number": "025", "name": "芝粉果王水稻", "nameEn": "Roseate Crown Rice", "qualityCode": 3, "tags": ["焕彩果王", "稻米"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121007, "number": "025", "name": "春翠果王水稻", "nameEn": "Jade Crown Rice", "qualityCode": 3, "tags": ["焕彩果王", "稻米"], "sellPrice": 225, "collectionPoints": 30},
+      {"sourceId": 121008, "number": "025", "name": "青云果王水稻", "nameEn": "Cerulean Crown Rice", "qualityCode": 3, "tags": ["焕彩果王", "稻米"], "sellPrice": 270, "collectionPoints": 30}
+    ]},
+    {"category": "谷物", "collection": "玉米", "tags": ["谷类作物", "2天成熟", "收获3茬", "塔法"], "obtainSource": "玉米种子 · 格连商店购买", "items": [
+      {"sourceId": 120096, "number": "047", "name": "玉米", "nameEn": "Corn", "qualityCode": 1, "tags": ["普通果实"], "sellPrice": 24, "collectionPoints": 10},
+      {"sourceId": 120095, "number": "046", "name": "瘦小玉米", "nameEn": "Stunted Corn", "qualityCode": 0, "tags": ["瘦小"], "sellPrice": 12, "collectionPoints": 5},
+      {"sourceId": 120097, "number": "048", "name": "奇异玉米", "nameEn": "Strange Corn", "qualityCode": 2, "tags": ["奇异"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120098, "number": "049", "name": "丰硕玉米", "nameEn": "Plump Corn", "qualityCode": 2, "tags": ["丰硕"], "sellPrice": 50, "collectionPoints": 15},
+      {"sourceId": 120099, "number": "050", "name": "梦幻果王玉米", "nameEn": "Dreamcrown Corn", "qualityCode": 3, "tags": ["梦幻果王"], "sellPrice": 300, "collectionPoints": 30},
+      {"sourceId": 121025, "number": "050", "name": "莲紫果王玉米", "nameEn": "Lilac Crown Corn", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121026, "number": "050", "name": "晴蓝果王玉米", "nameEn": "Azure Crown Corn", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121027, "number": "050", "name": "春翠果王玉米", "nameEn": "Jade Crown Corn", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 450, "collectionPoints": 30},
+      {"sourceId": 121028, "number": "050", "name": "青云果王玉米", "nameEn": "Cerulean Crown Corn", "qualityCode": 3, "tags": ["焕彩果王"], "sellPrice": 540, "collectionPoints": 30}
+    ]},
+    {"category": "鲜花", "collection": "百合", "tags": ["禾夏"], "items": [
+      {"sourceId": 50195, "number": "001", "name": "白百合", "nameEn": "White Lily", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白百合种子 · 格连商店购买"},
+      {"sourceId": 50197, "number": "002", "name": "黄百合", "nameEn": "Yellow Lily", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄百合种子 · 格连商店购买"},
+      {"sourceId": 50304, "number": "003", "name": "青百合", "nameEn": "Teal Lily", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青百合种子 · 格连商店购买"},
+      {"sourceId": 56200, "number": "004", "name": "灿黄百合", "nameEn": "Golden Yellow Lily", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56201, "number": "005", "name": "紫霞百合", "nameEn": "Mauve Lily", "qualityCode": 1, "tags": ["紫色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56202, "number": "006", "name": "黑绒百合", "nameEn": "Black Velvet Lily", "qualityCode": 2, "tags": ["红色", "黑色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "帝王花", "tags": ["塔法"], "items": [
+      {"sourceId": 52010, "number": "007", "name": "紫帝王花", "nameEn": "Purple King Protea", "qualityCode": 0, "tags": ["紫色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "紫帝王花种子 · 格连商店购买"},
+      {"sourceId": 52013, "number": "008", "name": "白帝王花", "nameEn": "White King Protea", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白帝王花种子 · 格连商店购买"},
+      {"sourceId": 52016, "number": "009", "name": "红帝王花", "nameEn": "Red King Protea", "qualityCode": 0, "tags": ["红色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "红帝王花种子 · 格连商店购买"},
+      {"sourceId": 56225, "number": "010", "name": "奶桃帝王花", "nameEn": "Blush King Protea", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56226, "number": "011", "name": "瑰茶帝王花", "nameEn": "Russet King Protea", "qualityCode": 1, "tags": ["红色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56227, "number": "012", "name": "炽霞帝王花", "nameEn": "Sunset King Protea", "qualityCode": 2, "tags": ["黄色", "红色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "风铃草", "tags": ["禾夏H83区星屿特产", "沐雪季星屿特产"], "items": [
+      {"sourceId": 50215, "number": "013", "name": "白风铃草", "nameEn": "White Bellflower", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白风铃草种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 50217, "number": "014", "name": "青风铃草", "nameEn": "Teal Bellflower", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青风铃草种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 52061, "number": "015", "name": "黄风铃草", "nameEn": "Yellow Bellflower", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄风铃草种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 56213, "number": "016", "name": "浅粉风铃草", "nameEn": "Coral Bellflower", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56214, "number": "017", "name": "淡蓝风铃草", "nameEn": "Sky Blue Bellflower", "qualityCode": 1, "tags": ["蓝色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56215, "number": "018", "name": "绯粉风铃草", "nameEn": "Rose Pink Bellflower", "qualityCode": 2, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56216, "number": "019", "name": "星漫风铃草", "nameEn": "Starlace Bellflower", "qualityCode": 3, "tags": ["白色", "紫色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "朱顶红", "tags": ["塔法"], "items": [
+      {"sourceId": 52019, "number": "020", "name": "橘朱顶红", "nameEn": "Orange Amaryllis", "qualityCode": 0, "tags": ["橙色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "橘朱顶红种子 · 格连商店购买"},
+      {"sourceId": 52022, "number": "021", "name": "红朱顶红", "nameEn": "Red Amaryllis", "qualityCode": 0, "tags": ["红色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "红朱顶红种子 · 格连商店购买"},
+      {"sourceId": 52025, "number": "022", "name": "白朱顶红", "nameEn": "White Amaryllis", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白朱顶红种子 · 格连商店购买"},
+      {"sourceId": 56228, "number": "023", "name": "雀黄朱顶红", "nameEn": "Canary Amaryllis", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56229, "number": "024", "name": "奶桃朱顶红", "nameEn": "Blush Amaryllis", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56230, "number": "025", "name": "青夏朱顶红", "nameEn": "Lime Amaryllis", "qualityCode": 2, "tags": ["白色", "绿色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "向日葵", "tags": ["塔法"], "items": [
+      {"sourceId": 52001, "number": "026", "name": "红向日葵", "nameEn": "Red Sunflower", "qualityCode": 0, "tags": ["红色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "红向日葵种子 · 格连商店购买"},
+      {"sourceId": 52004, "number": "027", "name": "黄向日葵", "nameEn": "Yellow Sunflower", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄向日葵种子 · 格连商店购买"},
+      {"sourceId": 52007, "number": "028", "name": "绿向日葵", "nameEn": "Green Sunflower", "qualityCode": 0, "tags": ["绿色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "绿向日葵种子 · 格连商店购买"},
+      {"sourceId": 56222, "number": "029", "name": "炽橙向日葵", "nameEn": "Tangerine Sunflower", "qualityCode": 1, "tags": ["橙色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56223, "number": "030", "name": "奶黄向日葵", "nameEn": "Cream Sunflower", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56224, "number": "031", "name": "淡粉向日葵", "nameEn": "Pastel Pink Sunflower", "qualityCode": 2, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "雏菊", "tags": ["禾夏"], "items": [
+      {"sourceId": 50199, "number": "032", "name": "白雏菊", "nameEn": "White Daisy", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白雏菊种子 · 格连商店购买"},
+      {"sourceId": 50203, "number": "033", "name": "黄雏菊", "nameEn": "Yellow Daisy", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄雏菊种子 · 格连商店购买"},
+      {"sourceId": 50306, "number": "034", "name": "青雏菊", "nameEn": "Teal Daisy", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青雏菊种子 · 格连商店购买"},
+      {"sourceId": 56203, "number": "035", "name": "淡粉雏菊", "nameEn": "Pastel Pink Daisy", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56204, "number": "036", "name": "青夏雏菊", "nameEn": "Lime Daisy", "qualityCode": 1, "tags": ["绿色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56205, "number": "037", "name": "堇紫雏菊", "nameEn": "Violet Daisy", "qualityCode": 2, "tags": ["蓝色", "紫色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "月季", "tags": ["禾夏"], "items": [
+      {"sourceId": 50201, "number": "038", "name": "粉月季", "nameEn": "Pink Mooncycle Rose", "qualityCode": 0, "tags": ["粉色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "粉月季种子 · 格连商店购买"},
+      {"sourceId": 50205, "number": "039", "name": "蓝月季", "nameEn": "Blue Mooncycle Rose", "qualityCode": 0, "tags": ["蓝色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "蓝月季种子 · 格连商店购买"},
+      {"sourceId": 50308, "number": "040", "name": "青月季", "nameEn": "Teal Mooncycle Rose", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青月季种子 · 格连商店购买"},
+      {"sourceId": 56206, "number": "041", "name": "紫霞月季", "nameEn": "Mauve Mooncycle Rose", "qualityCode": 1, "tags": ["紫色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56207, "number": "042", "name": "奶黄月季", "nameEn": "Cream Mooncycle Rose", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56208, "number": "043", "name": "黑绒月季", "nameEn": "Black Velvet Mooncycle Rose", "qualityCode": 2, "tags": ["红色", "黑色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "小丽花", "tags": ["禾夏H83区星屿特产", "沐雪季星屿特产"], "items": [
+      {"sourceId": 50207, "number": "044", "name": "黄小丽花", "nameEn": "Yellow Dwarf Dahlia", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄小丽花种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 50209, "number": "045", "name": "橙小丽花", "nameEn": "Orange Dwarf Dahlia", "qualityCode": 0, "tags": ["橙色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "橙小丽花种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 52055, "number": "046", "name": "青小丽花", "nameEn": "Teal Dwarf Dahlia", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青小丽花种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 56209, "number": "047", "name": "淡粉小丽花", "nameEn": "Pastel Pink Dwarf Dahlia", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56210, "number": "048", "name": "奶黄小丽花", "nameEn": "Cream Dwarf Dahlia", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56211, "number": "049", "name": "嫣紫小丽花", "nameEn": "Amethyst Dwarf Dahlia", "qualityCode": 2, "tags": ["红色", "紫色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56212, "number": "050", "name": "奶桃小丽花", "nameEn": "Blush Dwarf Dahlia", "qualityCode": 2, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "紫罗兰", "tags": ["禾夏H83区星屿特产", "沐雪季星屿特产"], "items": [
+      {"sourceId": 50211, "number": "051", "name": "紫罗兰", "nameEn": "Purple Stock", "qualityCode": 0, "tags": ["紫色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "紫罗兰种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 50213, "number": "052", "name": "粉紫罗兰", "nameEn": "Pink Stock", "qualityCode": 0, "tags": ["紫色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "粉紫罗兰种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 52058, "number": "053", "name": "青紫罗兰", "nameEn": "Teal Stock", "qualityCode": 0, "tags": ["青色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "青紫罗兰种子 · 开启禾夏星海旅行惊喜箱可能获得"},
+      {"sourceId": 56217, "number": "054", "name": "嫣红紫罗兰", "nameEn": "Fuchsia Stock", "qualityCode": 1, "tags": ["红色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56218, "number": "055", "name": "鹅黄紫罗兰", "nameEn": "Primrose Stock", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56219, "number": "056", "name": "嫣夜紫罗兰", "nameEn": "Twilight Stock", "qualityCode": 2, "tags": ["蓝色", "紫色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56220, "number": "057", "name": "雾绒紫罗兰", "nameEn": "Dusty Stock", "qualityCode": 3, "tags": ["白色", "黑色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56221, "number": "058", "name": "星什紫罗兰", "nameEn": "Nightstar Stock", "qualityCode": 3, "tags": ["白色", "紫色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "美人蕉", "tags": ["塔法T31区星屿特产"], "items": [
+      {"sourceId": 52028, "number": "059", "name": "橙美人蕉", "nameEn": "Orange Canna", "qualityCode": 0, "tags": ["橙色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "橙美人蕉种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52031, "number": "060", "name": "黄美人蕉", "nameEn": "Yellow Canna", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄美人蕉种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52034, "number": "061", "name": "红美人蕉", "nameEn": "Red Canna", "qualityCode": 0, "tags": ["红色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "红美人蕉种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 56235, "number": "062", "name": "炽金美人蕉", "nameEn": "Saffron Canna", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56236, "number": "063", "name": "奶桃美人蕉", "nameEn": "Blush Canna", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56237, "number": "064", "name": "玉金美人蕉", "nameEn": "Jade Gold Canna", "qualityCode": 2, "tags": ["白色", "黄色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56238, "number": "065", "name": "香槟美人蕉", "nameEn": "Champagne Canna", "qualityCode": 3, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "大花马齿苋", "tags": ["塔法T31区星屿特产"], "items": [
+      {"sourceId": 52037, "number": "066", "name": "白大花马齿苋", "nameEn": "White Moss Rose", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白大花马齿苋种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52040, "number": "067", "name": "紫大花马齿苋", "nameEn": "Purple Moss Rose", "qualityCode": 0, "tags": ["紫色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "紫大花马齿苋种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52043, "number": "068", "name": "黄大花马齿苋", "nameEn": "Yellow Moss Rose", "qualityCode": 0, "tags": ["黄色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "黄大花马齿苋种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 56239, "number": "069", "name": "嫣红大花马齿苋", "nameEn": "Fuchsia Moss Rose", "qualityCode": 1, "tags": ["红色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56240, "number": "070", "name": "炽橙大花马齿苋", "nameEn": "Tangerine Moss Rose", "qualityCode": 1, "tags": ["橙色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56241, "number": "071", "name": "奶桃大花马齿苋", "nameEn": "Blush Moss Rose", "qualityCode": 2, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56242, "number": "072", "name": "霞粉大花马齿苋", "nameEn": "Alpenglow Moss Rose", "qualityCode": 3, "tags": ["白色", "粉色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56243, "number": "073", "name": "绮霞大花马齿苋", "nameEn": "Amberglow Moss Rose", "qualityCode": 3, "tags": ["黄色", "红色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "百子莲", "tags": ["塔法T31区星屿特产"], "items": [
+      {"sourceId": 52046, "number": "074", "name": "蓝百子莲", "nameEn": "Blue Agapanthus", "qualityCode": 0, "tags": ["蓝色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "蓝百子莲种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52049, "number": "075", "name": "紫百子莲", "nameEn": "Purple Agapanthus", "qualityCode": 0, "tags": ["紫色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "紫百子莲种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 52052, "number": "076", "name": "白百子莲", "nameEn": "White Agapanthus", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白百子莲种子 · 开启塔法星海旅行惊喜箱可能获得"},
+      {"sourceId": 56231, "number": "077", "name": "蓝白百子莲", "nameEn": "Blue Ice Agapanthus", "qualityCode": 1, "tags": ["蓝色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56232, "number": "078", "name": "奶桃百子莲", "nameEn": "Blush Agapanthus", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56233, "number": "079", "name": "摇蓝百子莲", "nameEn": "Baby Blue Agapanthus", "qualityCode": 2, "tags": ["白色", "蓝色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56234, "number": "080", "name": "黑绒百子莲", "nameEn": "Black Velvet Agapanthus", "qualityCode": 2, "tags": ["紫色", "黑色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"}
+    ]},
+    {"category": "鲜花", "collection": "冰凌花", "tags": ["沐雪季星屿特产"], "items": [
+      {"sourceId": 52064, "number": "081", "name": "橙冰凌花", "nameEn": "Orange Winter Adonis", "qualityCode": 0, "tags": ["橙色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "橙冰凌花种子 · 开启沐雪季星海旅行惊喜箱可能获得"},
+      {"sourceId": 52067, "number": "082", "name": "红冰凌花", "nameEn": "Red Winter Adonis", "qualityCode": 0, "tags": ["红色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "红冰凌花种子 · 开启沐雪季星海旅行惊喜箱可能获得"},
+      {"sourceId": 52070, "number": "083", "name": "白冰凌花", "nameEn": "White Winter Adonis", "qualityCode": 0, "tags": ["白色", "2天成熟"], "sellPrice": 2, "collectionPoints": 5, "obtainSource": "白冰凌花种子 · 开启沐雪季星海旅行惊喜箱可能获得"},
+      {"sourceId": 56244, "number": "084", "name": "奶黄冰凌花", "nameEn": "Cream Winter Adonis", "qualityCode": 1, "tags": ["黄色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56245, "number": "085", "name": "奶桃冰凌花", "nameEn": "Blush Winter Adonis", "qualityCode": 1, "tags": ["粉色", "1天成熟", "杂交花"], "sellPrice": 12, "collectionPoints": 10, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56246, "number": "086", "name": "浅蓝冰凌花", "nameEn": "Sky Blue Winter Adonis", "qualityCode": 2, "tags": ["蓝色", "1天成熟", "杂交花"], "sellPrice": 48, "collectionPoints": 20, "obtainSource": "花朵培育后采集"},
+      {"sourceId": 56247, "number": "087", "name": "寒霜冰凌花", "nameEn": "Frostwhite Winter Adonis", "qualityCode": 3, "tags": ["白色", "蓝色", "1天成熟", "杂交花"], "sellPrice": 240, "collectionPoints": 40, "obtainSource": "花朵培育后采集"}
+    ]}
+  ]
+}
