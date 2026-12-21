@@ -6,6 +6,7 @@ import { createHash } from 'node:crypto';
 import { root } from './source-files.mjs';
 import { catalogQualities, harvests } from './planet-harvests.mjs';
 import { gathering } from './planet-gathering.mjs';
+import { betaFurniture, furniture } from './planet-furniture.mjs';
 
 const args = process.argv.slice(2);
 const input = args.find(arg => arg !== '--check');
@@ -117,6 +118,23 @@ for (const [key, group, count] of categories) {
   for (const row of data.extended ?? []) add(row, '扩展');
   for (const row of data.taskRecords ?? []) add(row, '任务生物');
 }
+const furnitureById = new Map(furniture.map(row => [row.id, row]));
+const betaFurnitureById = new Map(betaFurniture.map(row => [row.id, row]));
+for (let index = 0; index < items.length; index++) {
+  const row = items[index];
+  if (row.group !== '家具') { continue; }
+  const curated = furnitureById.get(row.id) ?? betaFurnitureById.get(row.id);
+  if (!curated) { throw new Error('家具条目不在 BWiki 核对数据中：' + row.id); }
+  items[index] = {
+    ...curated,
+    tags: unique([...row.tags, ...curated.tags]),
+    sets: unique([...row.sets, ...curated.sets])
+  };
+}
+const existingFurnitureIds = new Set(items.filter(row => row.group === '家具').map(row => row.id));
+for (const row of [...furniture, ...betaFurniture]) {
+  if (!existingFurnitureIds.has(row.id)) { items.push(row); }
+}
 const gatheringBySourceId = new Map(gathering.map(row => [row.sourceId, row]));
 for (const row of items) {
   if (row.group !== '杂物' || row.sourceId === undefined) { continue; }
@@ -140,4 +158,7 @@ console.log(['公测','三测','扩展','任务生物'].map(scope => scope + ' '
   '，合计 ' + items.length + '，版本套装记录 ' + sets.length);
 console.log('采集条目 ' + gathering.length + '，其中基础材料 ' +
   gathering.filter(row => row.tags.includes('基础材料')).length);
+console.log('家具条目 ' + furniture.length + '（公测 ' + furniture.filter(row => row.scope === '公测').length +
+  '，扩展 ' + furniture.filter(row => row.scope === '扩展').length + '），三测独有 ' + betaFurniture.length +
+  '，可制作 ' + furniture.filter(row => row.recipe?.length).length);
 console.log('家具确认条数（按轮） ' + reviews.map(review => review.confirmedUpdates.length).join(' / '));

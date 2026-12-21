@@ -7,6 +7,7 @@
 ## 功能
 
 - 在图鉴中按分类、名称和标签查找物品，查看收藏和套装信息。
+- 在「家具」分类中查看获取途径、占地尺寸、颜色、材质、常驻/限时、相关活动与友邻、购买价、售价和收藏状态，并查看手工图桌制作材料、创想卡及其来源。
 - 在「种植」分类中查找蔬菜、水果、谷物和鲜花，按食材颜色、成熟天数或收获茬数筛选，查看获取途径和售价。
 - 在「采集」分类中查找树木、灌木、野草、矿产、木材、野果与蘑菇、海滩材料等 171 项资料，基础材料可查看品质、获取途径、描述与售价。
 - 按食材反查菜谱，也可组合搜索风味、耗时和食用效果。详情列出厨具、备选食材、力气恢复量和售价。
@@ -26,7 +27,7 @@ cp build-profile.example.json5 build-profile.json5
 
 ## 源码与验证
 
-页面、数据模型和本机存储位于 `entry/src/main/ets/`，原生渲染代码位于 `entry/src/main/cpp/`，图鉴与菜谱位于 `entry/src/main/resources/rawfile/data/`。种植条目的核对依据见[种植产物资料来源](HARVEST-SOURCES.md)，采集与基础材料的核对依据见[采集与基础材料资料来源](GATHERING-SOURCES.md)。在项目根目录使用 Node.js 24 运行以下命令，可检查 ArkTS 源文件的词法闭合情况，并验证图鉴和菜谱的数据、筛选与复制功能。
+页面、数据模型和本机存储位于 `entry/src/main/ets/`，原生渲染代码位于 `entry/src/main/cpp/`，图鉴与菜谱位于 `entry/src/main/resources/rawfile/data/`。种植条目的核对依据见[种植产物资料来源](HARVEST-SOURCES.md)，采集与基础材料的核对依据见[采集与基础材料资料来源](GATHERING-SOURCES.md)，家具与制作方式的核对依据见[家具资料来源](FURNITURE-SOURCES.md)。在项目根目录使用 Node.js 24 运行以下命令，可检查 ArkTS 源文件的词法闭合情况，并验证图鉴和菜谱的数据、筛选与复制功能。
 
 ```sh
 node scripts/tools/check-lexical-closure.mjs

@@ -20,7 +20,10 @@ import {
   formatRecipeCopyText, formatRecipeEffect, formatRecipeSource, recipeApplianceTab
 } from '../models/PlanetRecipeModels';
 import { PlanetRecipesRouteParam } from '../models/ToolRoutes';
-import { CATALOG_GROUPS, CATALOG_QUALITIES, PlanetCatalogItem, catalogSizeText, filterCatalog, formatCatalogCopyText, relatedCatalog } from '../models/PlanetCatalogModels';
+import {
+  CATALOG_GROUPS, CATALOG_QUALITIES, CatalogRecipeIngredient, PlanetCatalogItem, catalogRecipeText, catalogSizeText,
+  filterCatalog, formatCatalogCopyText, relatedCatalog
+} from '../models/PlanetCatalogModels';
 import { PlanetCatalogRepository } from '../repositories/PlanetCatalogRepository';
 import { PlanetRecipeRepository } from '../repositories/PlanetRecipeRepository';
 import { AppSettingsStore } from '../storage/AppSettingsStore';
@@ -458,7 +461,7 @@ export struct PlanetRecipesPage {
   private catalogRarity(label: string): PlanetRecipeRarity {
     if (label === '蓝品') { return '蓝'; }
     if (label === '紫品') { return '紫'; }
-    if (label === '金品') { return '金'; }
+    if (label === '金品' || label === '奇迹') { return '金'; }
     return '普通';
   }
 
@@ -844,8 +847,37 @@ export struct PlanetRecipesPage {
       if (item.sourceId !== undefined && item.number !== String(item.sourceId)) { this.detailInfo('ID', String(item.sourceId)) }
       this.detailInfo('品质', item.quality || '未标注')
       if (item.sizeRange) { this.detailInfo('尺寸', catalogSizeText(item)) }
+      if (item.footprint) { this.detailInfo('占地尺寸', item.footprint) }
+      if (item.colors && item.colors.length > 0) { this.detailInfo('颜色', item.colors.join('、')) }
+      if (item.materials && item.materials.length > 0) { this.detailInfo('材质', item.materials.join('、')) }
+      if (item.availability) { this.detailInfo('常驻/限时', item.availability) }
+      if (item.activity) { this.detailInfo('相关活动', item.activity) }
+      if (item.neighbor) { this.detailInfo('相关友邻', item.neighbor) }
+      if (item.dyeable) { this.detailInfo('染色', '可染色') }
+      if (item.codexStatus) { this.detailInfo('万象收藏', item.codexStatus) }
       if (item.collectionPoints !== undefined) { this.detailInfo('收藏积分', String(item.collectionPoints)) }
       if (item.obtainSource) { this.detailInfo('获取途径', item.obtainSource) }
+      if (item.group === '家具') {
+        Column({ space: HwSpace.xs }) {
+          Text('制作方式').fontSize(13).fontColor(this.mutedInk)
+          if (item.recipe && item.recipe.length > 0) {
+            Text(item.craftStation && item.craftStation.length > 0 ? item.craftStation : '手工图桌')
+              .fontSize(14).fontColor(this.bodyInk).width('100%')
+            Flex({ wrap: FlexWrap.Wrap, space: CHIP_WRAP_SPACE }) {
+              ForEach(item.recipe, (ingredient: CatalogRecipeIngredient) => {
+                this.pill(`${ingredient.name} ×${ingredient.qty}`, this.bodyInk, this.rarityFill('普通'))
+              }, (ingredient: CatalogRecipeIngredient, index: number): string => `${item.id}-${index}-${ingredient.name}`)
+            }
+            .width('100%')
+            if (item.recipeCard) { this.detailInfo('创想卡', item.recipeCard) }
+            if (item.recipeCardSource) { this.detailInfo('创想卡来源', item.recipeCardSource) }
+          } else {
+            Text(catalogRecipeText(item)).fontSize(14).fontColor(this.bodyInk).width('100%')
+          }
+        }
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+      }
       if (item.description) {
         Column({ space: HwSpace.xs }) {
           Text('描述').fontSize(13).fontColor(this.mutedInk)
@@ -854,6 +886,7 @@ export struct PlanetRecipesPage {
         }.width('100%').alignItems(HorizontalAlign.Start)
       }
       if (item.stamina !== undefined) { this.detailInfo('恢复力气', String(item.stamina)) }
+      if (item.buyPrice !== undefined) { this.detailInfo('购买价', String(item.buyPrice)) }
       if (item.sellPrice !== undefined) { this.detailInfo('售价', String(item.sellPrice)) }
       if (item.sets.length) { this.detailInfo('套装', item.sets.join('、')) }
       Flex({ wrap: FlexWrap.Wrap, space: CHIP_WRAP_SPACE }) {

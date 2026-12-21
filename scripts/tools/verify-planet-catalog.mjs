@@ -9,7 +9,7 @@ import { gathering } from './planet-gathering.mjs';
 
 const read = file => readFileSync(join(root, 'entry/src/main', file), 'utf8');
 const model = stripTypeScriptTypes(read('ets/models/PlanetCatalogModels.ets'));
-const { CATALOG_GROUPS, parsePlanetCatalog, filterCatalog, relatedCatalog, formatCatalogCopyText } =
+const { CATALOG_GROUPS, parsePlanetCatalog, filterCatalog, relatedCatalog, formatCatalogCopyText, catalogRecipeText } =
   await import('data:text/javascript;base64,' + Buffer.from(model).toString('base64'));
 const { recipes: rows } = parsePlanetCatalog(read('resources/rawfile/data/planet-catalog.json'));
 const select = (filter = {}) => filterCatalog(rows, {
@@ -21,8 +21,8 @@ assert.deepEqual(plants.map(row => row.catalogItem), harvests, '种植资料与�
 assert.equal(byName.size, 246);
 assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
 assert.deepEqual(new Set(CATALOG_GROUPS), new Set(rows.map(row => row.group)));
-assert.equal(select({ group: 'all' }).length, 2307);
-assert.equal(select({ group: 'all', expanded: true }).length, 2515);
+assert.equal(select({ group: 'all' }).length, 2350);
+assert.equal(select({ group: 'all', expanded: true }).length, 2573);
 assert.equal(select({ setsOnly: true }).length, 0);
 for (const [category, count] of Object.entries({ 蔬菜: 73, 水果: 59, 谷物: 27, 鲜花: 87 })) {
   assert.equal(select({ category }).length, count, category);
@@ -147,6 +147,94 @@ assert.deepEqual(gather({ tag: '基础材料', category: '木材', quality: '蓝
 assert.ok(relatedCatalog(rows, gatherByName.get('石英').catalogItem, false, false)
   .every(row => row.catalogItem.category === '矿产'));
 
+const furn = (filter = {}) => select({ group: '家具', ...filter });
+const furniture = furn();
+const furnitureExpanded = furn({ expanded: true });
+assert.equal(furniture.length, 996);
+assert.equal(furnitureExpanded.length, 1030);
+assert.equal(furniture.filter(row => row.catalogItem.scope === '扩展').length, 0);
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.scope === '扩展').length, 16);
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.scope === '三测').length, 18);
+for (const [category, count] of Object.entries({
+  起居: 229, 装饰物: 337, 功能家具: 134, 硬装: 110, 绿植: 71, 户外布设: 77, 其他: 38
+})) {
+  assert.equal(furn({ category }).length, count, category);
+}
+for (const [quality, count] of Object.entries({ 普通: 142, 蓝品: 523, 紫品: 311, 金品: 12, 奇迹: 4 })) {
+  assert.equal(furn({ quality }).length, count, quality);
+}
+assert.equal(furn({ quality: '全部品质' }).filter(row => row.catalogItem.quality === '').length, 4);
+assert.equal(furn({ tag: '手工图桌制作' }).length, 294);
+assert.equal(furn({ expanded: true, tag: '手工图桌制作' }).length, 306);
+assert.equal(furn({ tag: '可染色' }).length, 102);
+assert.equal(furn({ tag: '限时' }).length, 78);
+assert.equal(furn({ tag: '万象收藏未收录' }).length, 0);
+assert.equal(furn({ expanded: true, tag: '万象收藏未收录' }).length, 16);
+assert.equal(select({ group: 'all', setsOnly: true }).length, 682);
+assert.equal(select({ group: 'all', expanded: true, setsOnly: true }).length, 734);
+const furnitureSets = new Set(furniture.flatMap(row => row.catalogItem.sets));
+assert.equal(furnitureSets.size, 43);
+assert.equal(furn({ expanded: true }).filter(row => row.catalogItem.sets.includes('星礼之夜')).length, 12);
+
+const craftable = furnitureExpanded.filter(row => row.catalogItem.scope !== '三测' &&
+  (row.catalogItem.recipe ?? []).length > 0);
+assert.equal(craftable.length, 295);
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.recipeCard).length, 292);
+assert.ok(craftable.every(row => row.catalogItem.craftStation === '手工图桌' &&
+  row.catalogItem.recipe.every(ingredient => ingredient.name.length > 0 && ingredient.qty > 0)));
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.dyeable).length, 102);
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.availability === '限时').length, 78);
+assert.equal(furnitureExpanded.filter(row => row.catalogItem.codexStatus === '未收录').length, 16);
+for (const name of ['双色矮牵牛盆栽', '温暖拥抱雪人', '矮牵牛盆栽', '缤纷矮牵牛箱']) {
+  assert.ok(furniture.some(row => row.name === name), name);
+}
+
+const diyBench = furn({ keyword: '手工图桌' }).find(row => row.name === '手工图桌');
+const benchItem = diyBench.catalogItem;
+assert.equal(benchItem.sourceId, 1101);
+assert.equal(benchItem.quality, '普通');
+assert.equal(benchItem.footprint, '2×1');
+assert.deepEqual(benchItem.colors, ['棕色']);
+assert.deepEqual(benchItem.materials, ['金属', '木制']);
+assert.equal(benchItem.availability, '常驻');
+assert.equal(benchItem.codexStatus, '已收录');
+assert.equal(furn({ keyword: '鹤玉' }).some(row => row.name === '不知寒梅案几'), true);
+assert.equal(furn({ keyword: '不知寒梅案几' }).find(row => row.name === '不知寒梅案几').catalogItem.neighbor, '鹤玉');
+assert.deepEqual(benchItem.recipe, [{ id: 30104, name: '碎木', qty: 5 }]);
+assert.equal(benchItem.craftStation, '手工图桌');
+assert.equal(benchItem.recipeCard, '创想卡：手工图桌');
+assert.equal(benchItem.recipeCardSource, '完成相关备忘事项');
+assert.equal(catalogRecipeText(benchItem), '手工图桌：碎木 ×5');
+assert.match(formatCatalogCopyText(diyBench),
+  /手工图桌｜DIY Bench｜公测｜家具｜其他｜制作台｜编号 1101｜ID 1101｜普通｜占地尺寸 2×1｜颜色 棕色｜材质 金属、木制｜常驻\/限时 常驻｜万象收藏 已收录｜制作方式 手工图桌：碎木 ×5｜创想卡：手工图桌｜创想卡来源 完成相关备忘事项/);
+assert.ok(furn({ keyword: '碎木' }).some(row => row.name === '手工图桌'));
+assert.ok(furn({ keyword: '金属 木制' }).some(row => row.name === '手工图桌'));
+
+const butterfly = furn({ expanded: true, keyword: '红裙伪珍蛱蝶' }).find(row => row.name === '鹤顶粉蝶挂画');
+assert.ok(butterfly);
+assert.equal(butterfly.catalogItem.scope, '扩展');
+assert.equal(butterfly.catalogItem.codexStatus, '未收录');
+assert.ok(butterfly.catalogItem.tags.includes('万象收藏未收录'));
+assert.deepEqual(butterfly.catalogItem.recipe.map(({ name, qty }) => ({ name, qty })),
+  [{ name: '红裙伪珍蛱蝶', qty: 1 }, { name: '寒松木', qty: 5 }]);
+assert.ok(furn({ expanded: true, keyword: '寒松木' }).some(row => row.name === '鹤顶粉蝶挂画'));
+assert.ok(formatCatalogCopyText(butterfly).includes('制作方式 手工图桌：红裙伪珍蛱蝶 ×1、寒松木 ×5'));
+
+const starSofa = furn({ keyword: '星礼雪盖沙发' }).find(row => row.name === '星礼雪盖沙发');
+assert.ok(starSofa);
+assert.equal(starSofa.catalogItem.availability, '限时');
+assert.equal(starSofa.catalogItem.activity, '叮铃！星礼节来临');
+assert.deepEqual(starSofa.catalogItem.sets, ['星礼之夜']);
+assert.equal(catalogRecipeText(starSofa.catalogItem), '不可制作');
+assert.ok(furn({ keyword: '不可制作' }).some(row => row.name === '星礼雪盖沙发'));
+assert.equal(furn({ keyword: '不可制作' }).some(row => row.name === '手工图桌'), false);
+assert.ok(formatCatalogCopyText(starSofa).includes('活动 叮铃！星礼节来临｜万象收藏 已收录｜制作方式 不可制作'));
+
+const greenPath = furn({ keyword: '绿色棋格路' }).find(row => row.name === '绿色棋格路');
+assert.ok(greenPath);
+assert.equal(greenPath.catalogItem.buyPrice, 1000);
+assert.equal(greenPath.catalogItem.category, '其他');
+
 const misc = select({ group: '杂物' });
 assert.equal(misc.length, 16);
 assert.equal(select({ group: '杂物', tag: '基础材料' }).length, 16);
@@ -154,4 +242,4 @@ const ginkgoWood = select({ group: '杂物', keyword: '银杏木' })[0].catalogI
 assert.equal(ginkgoWood.quality, '蓝品');
 assert.equal(ginkgoWood.sellPrice, 5);
 assert.ok(ginkgoWood.obtainSource && ginkgoWood.description);
-console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，采集条目 ${gathered.length} 条`);
+console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，采集条目 ${gathered.length} 条，家具 ${furniture.length} 条（可制作 ${craftable.length} 条）`);
