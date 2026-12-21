@@ -5,6 +5,7 @@ import { stripTypeScriptTypes } from 'node:module';
 import { join } from 'node:path';
 import { root } from './source-files.mjs';
 import { harvests } from './planet-harvests.mjs';
+import { gathering } from './planet-gathering.mjs';
 
 const read = file => readFileSync(join(root, 'entry/src/main', file), 'utf8');
 const model = stripTypeScriptTypes(read('ets/models/PlanetCatalogModels.ets'));
@@ -20,8 +21,8 @@ assert.deepEqual(plants.map(row => row.catalogItem), harvests, '种植资料与�
 assert.equal(byName.size, 246);
 assert.equal(new Set(rows.map(row => row.id)).size, rows.length);
 assert.deepEqual(new Set(CATALOG_GROUPS), new Set(rows.map(row => row.group)));
-assert.equal(select({ group: 'all' }).length, 2136);
-assert.equal(select({ group: 'all', expanded: true }).length, 2344);
+assert.equal(select({ group: 'all' }).length, 2307);
+assert.equal(select({ group: 'all', expanded: true }).length, 2515);
 assert.equal(select({ setsOnly: true }).length, 0);
 for (const [category, count] of Object.entries({ 蔬菜: 73, 水果: 59, 谷物: 27, 鲜花: 87 })) {
   assert.equal(select({ category }).length, count, category);
@@ -93,4 +94,64 @@ assert.deepEqual(select({ keyword: 'cActUs FruIT' }), [byName.get('仙人掌果'
 assert.ok(select({ tag: '蓝色水果' }).includes(byName.get('蓝莓')));
 assert.ok(!select({ tag: '蓝色水果' }).includes(byName.get('奇异蓝莓')));
 assert.deepEqual(select({ keyword: '竹夜屿' }), [byName.get('竹笋')]);
-console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，田地作物 ${crops.length} 条`);
+
+const gather = (filter = {}) => select({ group: '采集', ...filter });
+const gathered = gather();
+const gatherByName = new Map(gathered.map(row => [row.name, row]));
+assert.deepEqual(gathered.map(row => row.catalogItem), gathering, '采集资料与随包图鉴不一致');
+assert.equal(gathered.length, 171);
+assert.equal(gatherByName.size, 171);
+assert.equal(gather({ expanded: true }).length, 171);
+for (const [category, count] of Object.entries({
+  木材: 13, '木材、树木': 1, 矿产: 20, 海滩材料: 3, 其他采集材料: 4, 野果与蘑菇: 11, 野草: 11, 灌木: 30, 树木: 78
+})) {
+  assert.equal(gather({ category }).length, count, category);
+}
+for (const [tag, count] of Object.entries({
+  基础材料: 21, DIY素材: 22, 万象收藏: 39, 矿石矿: 10, 树枝: 3, 食物: 5, 蘑菇: 6, 草: 11,
+  沙滩生物: 3, 宝石基石: 1, 禾夏: 5, 塔法: 3, 沐雪季: 2
+})) {
+  assert.equal(gather({ tag }).length, count, tag);
+}
+for (const { catalogItem: item, searchText } of gathered) {
+  assert.ok(item.nameEn && item.sourceId > 0, item.name);
+  assert.equal(item.scope, '公测', item.name);
+  assert.equal(new Set(item.tags).size, item.tags.length, item.name);
+  assert.equal(item.quality, item.qualityCode === undefined ? '' : ['普通', '蓝品', '紫品', '金品'][item.qualityCode], item.name);
+  assert.ok(searchText.includes(item.name.toLowerCase()) && searchText.includes(item.nameEn.toLowerCase()), item.name);
+  if (item.obtainSource) { assert.ok(searchText.includes(item.obtainSource.toLowerCase()), item.name); }
+  if (item.description) { assert.ok(searchText.includes(item.description.toLowerCase()), item.name); }
+  if (item.sellPrice !== undefined) { assert.ok(item.sellPrice > 0, item.name); }
+}
+const coldPine = gatherByName.get('寒松木').catalogItem;
+assert.equal(coldPine.quality, '普通');
+assert.equal(coldPine.sellPrice, 2);
+assert.match(coldPine.obtainSource, /迎客松/);
+assert.match(coldPine.description, /木质金黄.*松脂/);
+assert.ok(['基础材料', 'DIY素材', '禾夏', '雪泉屿', '松泉屿'].every(tag => coldPine.tags.includes(tag)));
+assert.match(formatCatalogCopyText(gatherByName.get('寒松木')), /采集｜木材｜ID 30115｜普通｜砍伐迎客松可能获得/);
+assert.deepEqual(gather({ keyword: '木质金黄' }), [gatherByName.get('寒松木')]);
+assert.deepEqual(gather({ keyword: 'Gingko' }), [gatherByName.get('银杏树苗')]);
+assert.deepEqual(gather({ keyword: '热贝尔' }), [gatherByName.get('未知石料')]);
+assert.equal(gatherByName.get('未知石料').catalogItem.quality, '普通');
+assert.equal(gatherByName.get('未知石料').catalogItem.sellPrice, 3);
+assert.equal(gatherByName.get('雪晶').catalogItem.quality, '蓝品');
+assert.equal(gatherByName.get('雪晶').catalogItem.sellPrice, 10);
+assert.equal(gatherByName.get('纯净雪花').catalogItem.quality, '紫品');
+assert.equal(gatherByName.get('纯净雪花').catalogItem.sellPrice, 50);
+assert.equal(gatherByName.get('竹子').catalogItem.category, '木材、树木');
+assert.match(gatherByName.get('竹子').catalogItem.obtainSource, /竹子伐木获得.*铲子挖取获得.*种植获得/);
+assert.deepEqual(gather({ category: '矿产', quality: '紫品' }), [gatherByName.get('流金石')]);
+assert.deepEqual(gather({ tag: '基础材料', category: '木材', quality: '蓝品' }).map(row => row.name).sort(),
+  ['仙人掌纤维', '原木', '杉木', '热木', '猴面包木', '银杏木', '龙血树木'].sort());
+assert.ok(relatedCatalog(rows, gatherByName.get('石英').catalogItem, false, false)
+  .every(row => row.catalogItem.category === '矿产'));
+
+const misc = select({ group: '杂物' });
+assert.equal(misc.length, 16);
+assert.equal(select({ group: '杂物', tag: '基础材料' }).length, 16);
+const ginkgoWood = select({ group: '杂物', keyword: '银杏木' })[0].catalogItem;
+assert.equal(ginkgoWood.quality, '蓝品');
+assert.equal(ginkgoWood.sellPrice, 5);
+assert.ok(ginkgoWood.obtainSource && ginkgoWood.description);
+console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，采集条目 ${gathered.length} 条`);

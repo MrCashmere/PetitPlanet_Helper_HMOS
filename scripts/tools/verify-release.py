@@ -95,7 +95,9 @@ def verify_hap(hap, signed_product, mode, build, expected, java, sdk):
         items = json.loads(archive.read("resources/rawfile/data/planet-catalog.json"))["items"]
         live = sum(row["scope"] == "公测" for row in items)
         harvests = [row for row in items if row["group"] == "种植" and row["scope"] == "公测"]
-        require(len(items) == 2344 and live == 2136 and len(harvests) == 246, "随包图鉴不完整")
+        gathering = [row for row in items if row["group"] == "采集" and row["scope"] == "公测"]
+        require(len(items) == 2515 and live == 2307 and len(harvests) == 246 and len(gathering) == 171,
+                "随包图鉴不完整")
         for name in ("app_icon.png", "icon_background.png", "icon_foreground.png"):
             resource = "resources/base/media/" + name
             image = archive.read(resource)

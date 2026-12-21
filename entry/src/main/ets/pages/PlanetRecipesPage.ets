@@ -846,6 +846,13 @@ export struct PlanetRecipesPage {
       if (item.sizeRange) { this.detailInfo('尺寸', catalogSizeText(item)) }
       if (item.collectionPoints !== undefined) { this.detailInfo('收藏积分', String(item.collectionPoints)) }
       if (item.obtainSource) { this.detailInfo('获取途径', item.obtainSource) }
+      if (item.description) {
+        Column({ space: HwSpace.xs }) {
+          Text('描述').fontSize(13).fontColor(this.mutedInk)
+          Text(trResource(item.description, this.appLocale)).fontSize(14).fontColor(this.bodyInk)
+            .lineHeight(21).width('100%')
+        }.width('100%').alignItems(HorizontalAlign.Start)
+      }
       if (item.stamina !== undefined) { this.detailInfo('恢复力气', String(item.stamina)) }
       if (item.sellPrice !== undefined) { this.detailInfo('售价', String(item.sellPrice)) }
       if (item.sets.length) { this.detailInfo('套装', item.sets.join('、')) }

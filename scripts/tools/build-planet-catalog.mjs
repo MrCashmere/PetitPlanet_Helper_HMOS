@@ -5,6 +5,7 @@ import { execFileSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { root } from './source-files.mjs';
 import { catalogQualities, harvests } from './planet-harvests.mjs';
+import { gathering } from './planet-gathering.mjs';
 
 const args = process.argv.slice(2);
 const input = args.find(arg => arg !== '--check');
@@ -116,7 +117,18 @@ for (const [key, group, count] of categories) {
   for (const row of data.extended ?? []) add(row, '扩展');
   for (const row of data.taskRecords ?? []) add(row, '任务生物');
 }
-items.push(...harvests);
+const gatheringBySourceId = new Map(gathering.map(row => [row.sourceId, row]));
+for (const row of items) {
+  if (row.group !== '杂物' || row.sourceId === undefined) { continue; }
+  const info = gatheringBySourceId.get(row.sourceId);
+  if (!info) { continue; }
+  if (info.description) { row.description = info.description; }
+  if (info.quality) { row.quality = info.quality; row.qualityCode = info.qualityCode; }
+  if (info.obtainSource) { row.obtainSource = info.obtainSource; }
+  if (info.sellPrice !== undefined) { row.sellPrice = info.sellPrice; }
+  row.tags = unique([...row.tags, ...info.tags]);
+}
+items.push(...harvests, ...gathering);
 const keys = new Set(items.map(row => row.id));
 assert.equal(keys.size, items.length);
 assert(sets.every(set => set.memberIds.every(id => keys.has(id))), '套装成员缺失');
@@ -126,4 +138,6 @@ if (args.includes('--check')) assert.equal(fs.readFileSync(target, 'utf8') === o
 else fs.writeFileSync(target, output);
 console.log(['公测','三测','扩展','任务生物'].map(scope => scope + ' ' + items.filter(row => row.scope === scope).length).join('，') +
   '，合计 ' + items.length + '，版本套装记录 ' + sets.length);
+console.log('采集条目 ' + gathering.length + '，其中基础材料 ' +
+  gathering.filter(row => row.tags.includes('基础材料')).length);
 console.log('家具确认条数（按轮） ' + reviews.map(review => review.confirmedUpdates.length).join(' / '));

@@ -239,6 +239,7 @@ export class ExpressiveTokens {
   bloomContainer: string;
   meadowContainer: string;
   catalogContainer: string;
+  codexContainer: string;
   cardSurface: string;
   outlineSoft: string;
 
@@ -251,6 +252,7 @@ export class ExpressiveTokens {
     this.bloomContainer = dark ? mixHex('#38222D', accent, 0.10) : mixHex('#FCEBF1', accent, 0.08);
     this.meadowContainer = dark ? mixHex('#1C3127', accent, 0.10) : mixHex('#E6F5EC', accent, 0.08);
     this.catalogContainer = dark ? mixHex('#27223B', accent, 0.10) : mixHex('#EEE9FC', accent, 0.08);
+    this.codexContainer = this.catalogContainer;
     this.cardSurface = extremeCardSolidColor(dark);
     this.outlineSoft = withAlpha(accent, dark ? 0.22 : 0.14);
   }

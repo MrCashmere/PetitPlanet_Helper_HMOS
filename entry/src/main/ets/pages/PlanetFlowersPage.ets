@@ -129,23 +129,30 @@ struct PlanetFlowersPage {
     }
   }
 
+  @Builder
+  private guideContent() {
+    FloatingTopTabBar({ options: planetTabs(['全部'].concat(this.regional().map((flower: PlanetFlower): string => flower.name))),
+      selectedKey: this.species, onSelect: (key: string): void => { this.species = key; this.query = ''; } })
+    ForEach(this.results(), (flower: PlanetFlower) => {
+      this.flowerCard(flower)
+    }, (flower: PlanetFlower): string => flower.name + this.query.trim())
+    if (this.results().length === 0) {
+      PlanetGuideEmpty({ onClear: (): void => {
+        this.query = '';
+        this.region = '全部';
+        this.species = '全部';
+      } })
+    }
+  }
+
   build() {
     PlanetGuideLayout({ guideTitle: '花卉 & 杂交', searchTitle: '搜索花卉', hint: '花卉、亲本或目标花色',
       regions: ['全部', '禾夏', '塔法', '沐雪季', '其他'], region: $region, query: $query,
       findResults: (term: string): string[] => this.searchResults(term),
-      onSearchSelect: (term: string): void => { this.region = '全部'; this.species = '全部'; this.query = term; } }) {
-      FloatingTopTabBar({ options: planetTabs(['全部'].concat(this.regional().map((flower: PlanetFlower): string => flower.name))),
-        selectedKey: this.species, onSelect: (key: string): void => { this.species = key; this.query = ''; } })
-      ForEach(this.results(), (flower: PlanetFlower) => {
-        this.flowerCard(flower)
-      }, (flower: PlanetFlower): string => flower.name + this.query.trim())
-      if (this.results().length === 0) {
-        PlanetGuideEmpty({ onClear: (): void => {
-          this.query = '';
-          this.region = '全部';
-          this.species = '全部';
-        } })
+      onSearchSelect: (term: string): void => { this.region = '全部'; this.species = '全部'; this.query = term; },
+      content: (): void => {
+        this.guideContent()
       }
-    }
+    })
   }
 }

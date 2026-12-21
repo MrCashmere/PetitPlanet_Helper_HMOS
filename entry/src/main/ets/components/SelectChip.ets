@@ -1,3 +1,4 @@
+import { curves } from '@kit.ArkUI';
 import { trResource } from '../components/UiLanguage';
 
 import { HwColor, HwRadius, HwSpace, onAccentColor, withAlpha } from '../utils/DesignTokens';
@@ -23,8 +24,12 @@ export struct SelectChip {
   @Prop materialEnabled: boolean = true;
 
   @Prop chipMargin: Margin = { top: 0, right: 0, bottom: 0, left: 0 };
+  @Prop unselectedBackgroundColor: string = '';
+  @Prop chipBorderColor: string = '';
+  @Prop chipBorderWidth: number = 0;
 
   @Prop longPressEnabled: boolean = false;
+  @State private pressed: boolean = false;
 
   onSelect: () => void = (): void => {
   };
@@ -43,6 +48,22 @@ export struct SelectChip {
     return this.selected ? onAccentColor(this.accent()) : this.mutedInk;
   }
 
+  private chipBackground(): string {
+    if (this.selected) {
+      return this.accent();
+    }
+    return this.unselectedBackgroundColor.length > 0 ? this.unselectedBackgroundColor : withAlpha(this.bodyInk, 0.06);
+  }
+
+  private animatePress(down: boolean): void {
+    if (this.pressed === down) {
+      return;
+    }
+    this.getUIContext().animateTo({ curve: curves.interpolatingSpring(0, 1, 340, 24) }, (): void => {
+      this.pressed = down;
+    });
+  }
+
   @Builder
   chipStackContent() {
 
@@ -50,7 +71,12 @@ export struct SelectChip {
       .width(LayoutPolicy.matchParent)
       .height(LayoutPolicy.matchParent)
       .borderRadius(HwRadius.pill)
-      .backgroundColor(this.selected ? this.accent() : withAlpha(this.bodyInk, 0.06))
+      .backgroundColor(this.chipBackground())
+      .border({
+        width: this.selected ? 0 : this.chipBorderWidth,
+        color: this.chipBorderColor.length > 0 ? this.chipBorderColor : Color.Transparent,
+        radius: HwRadius.pill
+      })
 
     if (this.materialEnabled) {
       MaterialCardLayer({ layerRadius: HwRadius.pill, layerShadow: false })
@@ -83,6 +109,12 @@ export struct SelectChip {
         }
         .height(this.chipHeight)
         .hoverEffect(HoverEffect.None)
+        .scale({ x: this.pressed ? 0.96 : 1, y: this.pressed ? 0.96 : 1 })
+        .onTouch((event: TouchEvent): void => {
+          if (event.type !== TouchType.Move) {
+            this.animatePress(event.type === TouchType.Down);
+          }
+        })
         .onClick((): void => {
           this.onSelect();
         })
@@ -98,6 +130,12 @@ export struct SelectChip {
         }
         .height(this.chipHeight)
         .hoverEffect(HoverEffect.None)
+        .scale({ x: this.pressed ? 0.96 : 1, y: this.pressed ? 0.96 : 1 })
+        .onTouch((event: TouchEvent): void => {
+          if (event.type !== TouchType.Move) {
+            this.animatePress(event.type === TouchType.Down);
+          }
+        })
         .onClick((): void => {
           this.onSelect();
         })

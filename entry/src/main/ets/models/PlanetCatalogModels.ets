@@ -1,5 +1,5 @@
-// 公测 1.0.0 种植资料按物品 ID 检索和跳转。同组果王共用编号，采摘物没有独立收藏编号。
-// 果实形态和食材颜色用标签表示，品质筛选只看物品品质。未记录的力气和积分不补零。
+// 公测 1.0.0 种植与采集资料按物品 ID 检索和跳转。同组果王共用编号，采摘物没有独立收藏编号。
+// 果实形态、食材颜色与采集类别用标签表示，品质筛选只看物品品质。未记录的字段不补零。
 import type { PlanetRecipe, PlanetRecipeDataset } from './PlanetRecipeModels';
 
 export interface CatalogSize { min: number; max: number; unit: string; }
@@ -17,6 +17,7 @@ export interface PlanetCatalogItem {
   quality: string;
   qualityCode?: number;
   sizeRange?: CatalogSize;
+  description?: string;
   collectionPoints?: number;
   obtainSource?: string;
   stamina?: number;
@@ -26,7 +27,7 @@ export interface PlanetCatalogItem {
 }
 
 interface CatalogDocument { version: string; items: PlanetCatalogItem[]; }
-export const CATALOG_GROUPS: string[] = ['昆虫','鱼类','种植','家具','服饰','杂物'];
+export const CATALOG_GROUPS: string[] = ['昆虫','鱼类','种植','采集','家具','服饰','杂物'];
 export const CATALOG_QUALITIES: string[] = ['全部品质','普通','蓝品','紫品','金品'];
 
 export function parsePlanetCatalog(raw: string): PlanetRecipeDataset {
@@ -34,7 +35,8 @@ export function parsePlanetCatalog(raw: string): PlanetRecipeDataset {
   if (!document.version || !Array.isArray(document.items)) { throw new Error('Invalid catalog'); }
   const recipes = document.items.map((item: PlanetCatalogItem): PlanetRecipe => {
     const text = [item.name, item.nameEn, item.scientificName, item.group, item.category, item.collection,
-      item.number, String(item.sourceId ?? ''), item.quality, item.scope, item.obtainSource ?? '']
+      item.number, String(item.sourceId ?? ''), item.quality, item.scope, item.obtainSource ?? '',
+      item.description ?? '']
       .concat(item.tags, item.sets).join(' ').toLowerCase();
     return { id: item.id, name: item.name, group: item.group, category: item.category, tags: item.tags,
       catalogItem: item, searchText: text, aliases: [], ingredients: [], tier: '', quality: '未知',
@@ -83,10 +85,11 @@ export function catalogSizeText(item: PlanetCatalogItem): string {
 export function formatCatalogCopyText(row: PlanetRecipe): string {
   const item = row.catalogItem;
   if (!item) { return row.name; }
-  return [item.name, item.nameEn, item.scientificName, item.scope, item.group, item.category, item.collection,
+  return [item.name, item.nameEn, item.scientificName, item.scope, item.group, item.category,
+    item.collection !== item.category ? item.collection : '',
     item.number ? '编号 ' + item.number : '', item.sourceId === undefined ? '' : 'ID ' + item.sourceId,
     item.quality, catalogSizeText(item), item.collectionPoints === undefined ? '' : '收藏积分 ' + item.collectionPoints,
-    item.obtainSource ?? '', item.stamina === undefined ? '' : item.stamina + '力气',
+    item.obtainSource ?? '', item.description ?? '', item.stamina === undefined ? '' : item.stamina + '力气',
     item.sellPrice === undefined ? '' : '售价 ' + item.sellPrice, item.sets.join('、'), item.tags.join('、')]
     .filter(value => value.length > 0).join('｜');
 }

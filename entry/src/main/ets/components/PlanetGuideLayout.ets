@@ -29,6 +29,7 @@ export struct PlanetGuideLayout {
   findResults: (query: string) => string[] = (_query: string): string[] => [];
   onSearchSelect: (term: string) => void = (_term: string): void => {};
   @BuilderParam content: () => void;
+  @BuilderParam guideOverlay: () => void = this.emptyOverlay;
   @State private searching: boolean = false;
   @State private draft: string = '';
   @State private buttonRight: boolean = true;
@@ -36,6 +37,10 @@ export struct PlanetGuideLayout {
   private scroller: Scroller = new Scroller();
   private searchScroller: Scroller = new Scroller();
   private grip: SmartGripController = new SmartGripController();
+
+  @Builder
+  private emptyOverlay() {
+  }
 
   private syncGrip(): void {
     if (this.visible && this.foreground && !this.searching) {
@@ -134,6 +139,7 @@ export struct PlanetGuideLayout {
           }.width('100%').hitTestBehavior(HitTestMode.None)
           .padding({ left: HOME_FLOATING_SIDE_MARGIN, right: HOME_FLOATING_SIDE_MARGIN, bottom: this.navigationBarHeight + 16 })
         }
+        this.guideOverlay()
       }.width('100%').height('100%').constraintSize({ maxWidth: TOOL_CONTENT_MAX_WIDTH })
       .bindSheet($$this.searching, this.searchSheet(), {
         height: SheetSize.LARGE, dragBar: false, showClose: false, keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,

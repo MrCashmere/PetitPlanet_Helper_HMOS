@@ -1,5 +1,5 @@
 import { pasteboard } from '@kit.BasicServicesKit';
-import { curves } from '@kit.ArkUI';
+import { LengthMetrics, curves } from '@kit.ArkUI';
 import { PlanetCode, PLANET_CODES } from '../models/PlanetCodes';
 import { PlanetCodeStore } from '../storage/PlanetCodeStore';
 import { TOP_TAB_AVOID_HEIGHT, topTabScrollAnchor } from './FloatingTopTabMotion';
@@ -64,8 +64,12 @@ export struct PlanetCodesPane {
   private card(row: PlanetCode) {
     MaterialCard({cardRadius:18,cardPadding:14,cardMaterialEnabled:false,cardOpacity:this.used.includes(row.code)?0.72:1}) {
       Column({space:9}) {
-        Flex({wrap:FlexWrap.Wrap,alignItems:ItemAlign.Center}) {
-          Text(row.code).fontFamily('monospace').fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.ink).margin({right:8})
+        Flex({
+          wrap: FlexWrap.Wrap,
+          alignItems: ItemAlign.Center,
+          space: { main: LengthMetrics.vp(8), cross: LengthMetrics.vp(6) }
+        }) {
+          Text(row.code).fontFamily('monospace').fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.ink)
           this.badge(row.region,this.accent)
           this.badge(row.expiry,row.expiry==='长期有效'?'#1AAB6A':'#D98A00')
         }
