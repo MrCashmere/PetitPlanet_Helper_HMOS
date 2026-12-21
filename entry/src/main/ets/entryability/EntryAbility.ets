@@ -1,5 +1,6 @@
 import { bundleManager, Configuration, ConfigurationConstant, UIAbility } from '@kit.AbilityKit';
 import { resourceManager } from '@kit.LocalizationKit';
+import { deviceInfo } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '../utils/Logger';
 import { AppSettingsStore } from '../storage/AppSettingsStore';
@@ -7,6 +8,7 @@ import { setAppContext } from '../storage/AppContextHolder';
 import { applyAppTheme, normalizeAccentKey, resolveAccentColor } from '../utils/DesignTokens';
 
 export default class EntryAbility extends UIAbility {
+  private insetsListener: (() => void) | null = null;
   private mainWindow: window.Window | null = null;
 
   onCreate(): void {
@@ -35,7 +37,11 @@ export default class EntryAbility extends UIAbility {
     AppStorage.setOrCreate('immersivePressGlow', true);
     AppStorage.setOrCreate('cardGlowTouch', false);
     AppStorage.setOrCreate('pageFadeTransition', false);
-    this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+    try {
+      this.context.getApplicationContext().setColorMode(ConfigurationConstant.ColorMode.COLOR_MODE_NOT_SET);
+    } catch (_) {
+      Logger.warn('颜色模式设置失败');
+    }
     this.onConfigurationUpdate(this.context.config);
   }
 
@@ -57,42 +63,68 @@ export default class EntryAbility extends UIAbility {
     if (win === null) { return; }
     const contentColor = dark ? '#FFFFFF' : '#1A1A1A';
     try {
-      await win.setWindowSystemBarProperties({
-        statusBarColor: '#00000000',
-        navigationBarColor: '#00000000',
-        statusBarContentColor: contentColor,
-        navigationBarContentColor: contentColor
-      });
+      if (deviceInfo.deviceType !== '2in1') {
+        await win.setWindowSystemBarProperties({
+          statusBarColor: '#00000000',
+          navigationBarColor: '#00000000',
+          statusBarContentColor: contentColor,
+          navigationBarContentColor: contentColor
+        });
+      }
     } catch (err) {
       Logger.warn(`系统栏配色未应用 ${err}`);
     }
   }
 
   onWindowStageCreate(stage: window.WindowStage): void {
-    const win = stage.getMainWindowSync();
-    this.mainWindow = win;
-    win.setWindowLayoutFullScreen(true).catch((err: Error): void => {
-      Logger.warn('窗口布局更新失败 ' + err.message);
-    });
-    this.updateSystemBars(AppStorage.get<boolean>('isDarkMode') ?? false);
-    const updateInsets = (): void => {
-      const ui = win.getUIContext();
-      const system = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
-      const nav = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
-      AppStorage.setOrCreate('statusBarHeight', ui.px2vp(system.topRect.height));
-      AppStorage.setOrCreate('navigationBarHeight', ui.px2vp(Math.max(system.bottomRect.height, nav.bottomRect.height)));
-    };
+    try {
+      const win = stage.getMainWindowSync();
+      this.mainWindow = win;
+      win.setWindowLayoutFullScreen(true).catch((err: Error): void => {
+        Logger.warn('窗口布局更新失败 ' + err.message);
+      });
+      this.updateSystemBars(AppStorage.get<boolean>('isDarkMode') ?? false);
+    } catch (_) {
+      Logger.warn('主窗口初始化失败');
+    }
+    const win = this.mainWindow;
     stage.loadContent('pages/HomePage', (error) => {
       if (error?.code) {
         Logger.warn('首页加载失败 ' + error.code);
         return;
       }
+      if (win === null || this.mainWindow !== win) { return; }
+      const updateInsets = (): void => {
+        if (this.mainWindow !== win) { return; }
+        try {
+          const ui = win.getUIContext();
+          const system = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_SYSTEM);
+          const nav = win.getWindowAvoidArea(window.AvoidAreaType.TYPE_NAVIGATION_INDICATOR);
+          AppStorage.setOrCreate('statusBarHeight', ui.px2vp(system.topRect.height));
+          AppStorage.setOrCreate('navigationBarHeight', ui.px2vp(Math.max(system.bottomRect.height, nav.bottomRect.height)));
+        } catch (_) {
+          Logger.warn('窗口避让区域读取失败');
+        }
+      };
       updateInsets();
-      win.on('avoidAreaChange', updateInsets);
+      try {
+        win.on('avoidAreaChange', updateInsets);
+        this.insetsListener = updateInsets;
+      } catch (_) {
+        Logger.warn('窗口避让区域监听失败');
+      }
     });
   }
 
   onWindowStageDestroy(): void {
+    if (this.mainWindow !== null && this.insetsListener !== null) {
+      try {
+        this.mainWindow.off('avoidAreaChange', this.insetsListener);
+      } catch (_) {
+        Logger.warn('窗口避让区域取消监听失败');
+      }
+    }
+    this.insetsListener = null;
     this.mainWindow = null;
   }
 

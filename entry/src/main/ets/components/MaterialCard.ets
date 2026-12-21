@@ -1,6 +1,6 @@
 import { CardRowSurface } from './CardRowSurface';
 import { HwGlassCardColor, HwRadius, withAlpha } from '../utils/DesignTokens';
-import { applyMaterialCarrier, frostedFallbackSurface, getSheetMaterial, getSheetMaterialBlur, immersiveMaterialUsable,
+import { applyMaterialCarrier, applySystemMaterial, frostedFallbackSurface, getSheetMaterial, getSheetMaterialBlur, immersiveMaterialUsable,
   materialWanted, SheetMaterialThickness } from '../utils/SystemMaterial';
 
 @Component
@@ -45,10 +45,7 @@ export struct MaterialCardLayer {
       .attributeModifier({
         applyNormalAttribute: (instance: ToggleAttribute): void => {
           if (this.layerMaterialThickness !== null) {
-            const material = getSheetMaterial(this.layerMaterialThickness);
-            if (material !== null) {
-              instance.systemMaterial(material);
-            }
+            applySystemMaterial(instance, getSheetMaterial(this.layerMaterialThickness));
           } else {
             applyMaterialCarrier(instance, false, false, this.layerShadow, '', this.layerKeepMaterial,
               this.layerAlwaysMaterial);
@@ -89,6 +86,7 @@ export struct MaterialCard {
   @Prop cardMatchRowHeight: boolean = false;
   @Prop cardRadius: Length = 20;
   @Prop cardPadding: Length = 0;
+  @Prop continuesBelow: boolean = false;
   @Prop cardAlignItems: ItemAlign = ItemAlign.Center;
   @Prop cardFocusable: boolean = false;
   @Prop cardOpacity: number = 1;
@@ -102,10 +100,13 @@ export struct MaterialCard {
       this.cardContent()
     }
     .width('100%').height(LayoutPolicy.wrapContent)
-    .padding(this.cardPadding)
-    .borderRadius(this.cardRadius)
+    .padding(this.continuesBelow ?
+      { left: this.cardPadding, right: this.cardPadding, top: this.cardPadding, bottom: 8 } : this.cardPadding)
+    .borderRadius(this.continuesBelow ? { topLeft: this.cardRadius, topRight: this.cardRadius,
+      bottomLeft: 0, bottomRight: 0 } : this.cardRadius)
     .backgroundColor(this.cardSurface)
-    .border({ width: 1, color: withAlpha(this.accent, 0.10) })
+    .border({ width: this.continuesBelow ? { top: 1, left: 1, right: 1, bottom: 0 } : 1,
+      color: withAlpha(this.accent, 0.10) })
     .focusable(this.cardFocusable)
     .opacity(this.cardOpacity)
     .onClick(this.cardOnClick)

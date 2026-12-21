@@ -53,7 +53,20 @@ export struct PlanetCodesPane {
         this.copied = key; this.serial++;
       });
       this.resetTimer=setTimeout(() => { this.copied=''; },1250);
-    } catch (_) { this.getUIContext().getPromptAction().showToast({message:'复制失败，请重试'}); }
+    } catch (_) {
+      if (!this.alive) { return; }
+      try {
+        this.getUIContext().getPromptAction().showToast({message:'复制失败，请重试'});
+      } catch (_) {}
+    }
+  }
+  private toggleUsed(code: string): void {
+    PlanetCodeStore.toggle(code).catch((): void => {
+      if (!this.alive) { return; }
+      try {
+        this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      } catch (_) {}
+    });
   }
   @Builder
   private badge(text: string, color: string) {
@@ -79,7 +92,7 @@ export struct PlanetCodesPane {
         }.width('100%')
         Row() {
           SelectChip({label:this.used.includes(row.code)?'已使用':'标记已用',selected:this.used.includes(row.code),
-            fontSize:12,materialEnabled:false,onSelect:() => PlanetCodeStore.toggle(row.code)})
+            fontSize:12,materialEnabled:false,onSelect:() => this.toggleUsed(row.code)})
           Blank()
           Stack() {
             Button(this.copied===row.code?'已复制':'复制').height(32).fontSize(13)

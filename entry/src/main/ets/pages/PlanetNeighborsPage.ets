@@ -3,9 +3,12 @@
  * 送礼记录独立存储，写操作成功后再更新界面；日期按本地日历日处理，搜索使用随应用发布的本地资料。
  */
 import { curves } from '@kit.ArkUI';
+import { FloatingTopTabBar } from '../components/FloatingTopTabBar';
+import { TOP_TAB_AVOID_HEIGHT } from '../components/FloatingTopTabMotion';
+import { HOME_STANDALONE_ACTION_SIZE } from '../components/HomeShellStyle';
 import { ListDataSource } from '../components/ListDataSource';
 import { MaterialCard, MaterialSheetPanel } from '../components/MaterialCard';
-import { PlanetGuideEmpty, PlanetGuideLayout } from '../components/PlanetGuideLayout';
+import { PlanetGuideEmpty, PlanetGuideLayout, planetTabs } from '../components/PlanetGuideLayout';
 import { PressableButton } from '../components/PressableButton';
 import { SelectChip } from '../components/SelectChip';
 import { trResource } from '../components/UiLanguage';
@@ -38,6 +41,7 @@ import {
   HwColor,
   HwRadius,
   HwSpace,
+  TITLE_BAR_HEIGHT,
   mixHex,
   PRIMARY_INK_KEY,
   onAccentColor,
@@ -47,6 +51,19 @@ import { Haptic } from '../utils/Haptic';
 import { emptyMaterial, NO_PRESS_TINT_THEME, SheetMaterialThickness } from '../utils/SystemMaterial';
 
 const SHEET_RADIUS: number = 32;
+const NEIGHBOR_REGIONS: string[] = ['全部', '初始', '禾夏', '塔法', '沐雪季'];
+
+interface NeighborListRow {
+  key: string;
+  isRecord: boolean;
+  person: PlanetNeighbor;
+  record: NeighborGiftRecord | null;
+  recordIndex: number;
+  recordCount: number;
+  expanded: boolean;
+  hasConnectedRecords: boolean;
+  deleting: boolean;
+}
 
 function neighborGiftErrorText(error: Error): string {
   try {
@@ -380,7 +397,7 @@ struct NeighborGiftEditorSheet {
   }
 
   private animateDatePress(down: boolean): void {
-    if (this.datePressed === down) {
+    if (this.saving || this.datePressed === down) {
       return;
     }
     this.getUIContext().animateTo({ curve: curves.interpolatingSpring(0, 1, 340, 24) }, (): void => {
@@ -413,6 +430,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private clearGiftName(): void {
+    if (this.saving) {
+      return;
+    }
     this.giftName = '';
     this.error = '';
     this.selectedRef = null;
@@ -425,6 +445,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private clearBinding(): void {
+    if (this.saving) {
+      return;
+    }
     this.selectedRef = null;
     this.selectedName = '';
     this.refreshResults();
@@ -439,11 +462,17 @@ struct NeighborGiftEditorSheet {
   }
 
   private chooseToday(): void {
+    if (this.saving) {
+      return;
+    }
     this.sentOn = todayGiftDateKey();
     this.error = '';
   }
 
   private chooseYesterday(): void {
+    if (this.saving) {
+      return;
+    }
     this.sentOn = shiftGiftDateKey(todayGiftDateKey(), -1);
     this.error = '';
   }
@@ -467,6 +496,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private onGiftNameChange(value: string): void {
+    if (this.saving) {
+      return;
+    }
     this.giftName = value;
     this.error = '';
     if (this.selectedRef !== null && value !== this.selectedName) {
@@ -477,6 +509,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private chooseCandidate(candidate: GiftSearchCandidate): void {
+    if (this.saving) {
+      return;
+    }
     this.giftName = candidate.name;
     this.selectedRef = { source: candidate.source, id: candidate.id };
     this.selectedName = candidate.name;
@@ -486,6 +521,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private chooseQuick(name: string): void {
+    if (this.saving) {
+      return;
+    }
     this.giftName = name;
     this.error = '';
     this.selectedRef = null;
@@ -502,6 +540,9 @@ struct NeighborGiftEditorSheet {
   }
 
   private openDatePicker(): void {
+    if (this.saving) {
+      return;
+    }
     const todayKey: string = todayGiftDateKey();
     const end: Date | null = giftDateForPicker(todayKey);
     if (end === null) {
@@ -516,6 +557,9 @@ struct NeighborGiftEditorSheet {
       end: end,
       selected: selected,
       onDateAccept: (value: Date): void => {
+        if (this.saving || !this.alive) {
+          return;
+        }
         const next: string = localGiftDateKey(value);
         if (isValidGiftDateKey(next) && next <= todayGiftDateKey()) {
           this.sentOn = next;
@@ -586,7 +630,12 @@ struct NeighborGiftEditorSheet {
                 iconBackground: this.neutralIconBackground(),
                 tint: this.primaryInk,
                 accessibilityLabel: '关闭',
-                onAction: (): void => this.onCancel()
+                buttonEnabled: !this.saving,
+                onAction: (): void => {
+                  if (!this.saving) {
+                    this.onCancel();
+                  }
+                }
               })
             }
             .width('100%')
@@ -661,6 +710,7 @@ struct NeighborGiftEditorSheet {
             }
             .width('100%')
             .alignItems(VerticalAlign.Center)
+            .enabled(!this.saving)
             .margin({ top: 12 })
 
             Column({ space: 6 }) {
@@ -683,6 +733,7 @@ struct NeighborGiftEditorSheet {
                   .caretColor(this.accent())
                   .selectedBackgroundColor(withAlpha(this.accent(), 0.24))
                   .maxLines(1)
+                  .enabled(!this.saving)
                   .enterKeyType(EnterKeyType.Search)
                   .onFocus((): void => {
                     this.inputFocused = true;
@@ -699,6 +750,7 @@ struct NeighborGiftEditorSheet {
                     iconSize: 13,
                     tint: this.mutedInk,
                     accessibilityLabel: '清空礼物名称',
+                    buttonEnabled: !this.saving,
                     onAction: (): void => this.clearGiftName()
                   })
                 }
@@ -729,6 +781,7 @@ struct NeighborGiftEditorSheet {
                     iconSize: 10,
                     tint: this.boundForeground(),
                     accessibilityLabel: '清除绑定',
+                    buttonEnabled: !this.saving,
                     onAction: (): void => this.clearBinding()
                   })
                 }
@@ -775,6 +828,7 @@ struct NeighborGiftEditorSheet {
                 .edgeEffect(EdgeEffect.Spring)
                 .width('100%')
                 .height(34)
+                .enabled(!this.saving)
               }
               .width('100%')
               .alignItems(HorizontalAlign.Start)
@@ -821,6 +875,7 @@ struct NeighborGiftEditorSheet {
                   }
                   .width('100%')
                   .layoutWeight(1)
+                  .enabled(!this.saving)
                   .scrollBar(BarState.Off)
                   .edgeEffect(EdgeEffect.Spring)
                   .cachedCount(6)
@@ -854,6 +909,9 @@ struct NeighborGiftEditorSheet {
                 buttonHeight: 44,
                 springPress: true,
                 onAction: (): void => {
+                  if (this.saving) {
+                    return;
+                  }
                   Haptic.light();
                   this.onCancel();
                 }
@@ -1037,23 +1095,32 @@ struct PlanetNeighborCard {
   @StorageProp('accentColor') accentColor: string = '';
   @StorageProp('appLanguageLocale') appLocale: string = 'zh-Hans';
   @StorageProp('isDarkMode') dark: boolean = false;
+  @StorageProp('giftRevision') @Watch('onGiftRevisionChanged') giftRevision: number = 0;
   person: PlanetNeighbor = PLANET_NEIGHBORS[0];
   @Prop query: string = '';
-  @Link historyRecords: NeighborGiftRecord[];
-  @Link historyReady: boolean;
-  @Link historyError: string;
-  @Link deletingId: string;
+  @Prop expanded: boolean = false;
+  @Prop hasConnectedRecords: boolean = false;
+  @Prop historyCount: number = 0;
+  @Prop historyReady: boolean = false;
+  @Prop historyError: string = '';
+  onToggle: () => void = (): void => {};
   onCreate: () => void = (): void => {};
-  onEdit: (record: NeighborGiftRecord) => void = (_record: NeighborGiftRecord): void => {};
-  onDelete: (record: NeighborGiftRecord) => void = (_record: NeighborGiftRecord): void => {};
   @State private marked: string[] = [];
-  @State private expanded: boolean = false;
   @State private headerPressed: boolean = false;
   @State private createPressed: boolean = false;
+  private alive: boolean = false;
 
   aboutToAppear(): void {
+    this.alive = true;
     this.restore();
-    this.expanded = this.query.trim().length > 0;
+  }
+
+  aboutToDisappear(): void {
+    this.alive = false;
+  }
+
+  private onGiftRevisionChanged(): void {
+    this.restore();
   }
 
   private accent(): string {
@@ -1068,13 +1135,19 @@ struct PlanetNeighborCard {
     this.marked = PlanetGiftStore.read(this.person);
   }
 
-  private recordsForPerson(): NeighborGiftRecord[] {
-    return this.historyRecords.filter((record: NeighborGiftRecord): boolean =>
-      record.neighborId === this.person.id);
-  }
-
   private toggleItem(item: string): void {
-    this.marked = PlanetGiftStore.setMarked(this.person, item, !this.marked.includes(item));
+    PlanetGiftStore.toggle(this.person, item).then((next: string[]): void => {
+      if (this.alive) {
+        this.marked = next;
+      }
+    }).catch((): void => {
+      if (!this.alive) {
+        return;
+      }
+      try {
+        this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      } catch (_) {}
+    });
   }
 
   private highlight(item: string): boolean {
@@ -1130,7 +1203,7 @@ struct PlanetNeighborCard {
     Row({ space: 8 }) {
       Text('送礼记录').fontSize(15).fontWeight(FontWeight.Bold).fontColor(this.primaryInk)
       if (this.historyReady) {
-        Text('共 ' + this.recordsForPerson().length + ' 条').fontSize(12).fontColor(this.mutedInk)
+        Text('共 ' + this.historyCount + ' 条').fontSize(12).fontColor(this.mutedInk)
       }
       Blank()
       Button({ type: ButtonType.Capsule, stateEffect: false }) {
@@ -1177,37 +1250,18 @@ struct PlanetNeighborCard {
       Text('读取中').fontSize(13).fontColor(this.mutedInk).width('100%')
     }
 
-    if (this.historyReady) {
-      if (this.recordsForPerson().length === 0) {
-        Text('暂无送礼记录')
-          .fontSize(14)
-          .fontColor(this.mutedInk)
-          .width('100%')
-          .padding({ top: 2, bottom: 2 })
-      }
-      if (this.recordsForPerson().length > 0) {
-        Column({ space: 4 }) {
-          ForEach(this.recordsForPerson(), (record: NeighborGiftRecord, index: number) => {
-            GiftRecordCard({
-              record: record,
-              deleting: this.deletingId === record.id,
-              recordIndex: index,
-              recordCount: this.recordsForPerson().length,
-              onEdit: (target: NeighborGiftRecord): void => this.onEdit(target),
-              onDelete: (target: NeighborGiftRecord): void => this.onDelete(target)
-            })
-          }, (record: NeighborGiftRecord, index: number): string =>
-            neighborGiftRecordRenderKey(record, this.deletingId === record.id, index,
-              this.recordsForPerson().length))
-        }
+    if (this.historyReady && this.historyCount === 0) {
+      Text('暂无送礼记录')
+        .fontSize(14)
+        .fontColor(this.mutedInk)
         .width('100%')
-      }
+        .padding({ top: 2, bottom: 2 })
     }
   }
 
   build() {
     WithTheme({ theme: NO_PRESS_TINT_THEME }) {
-      MaterialCard({ cardPadding: 16, cardMaterialEnabled: false }) {
+      MaterialCard({ cardPadding: 16, cardMaterialEnabled: false, continuesBelow: this.hasConnectedRecords }) {
         Column({ space: 8 }) {
           Button({ type: ButtonType.Normal, buttonStyle: ButtonStyleMode.TEXTUAL, stateEffect: false }) {
             Row({ space: 8 }) {
@@ -1234,7 +1288,7 @@ struct PlanetNeighborCard {
           })
           .accessibilityText(this.person.name + '，已解锁 ' + this.marked.length + '/' +
             this.person.markable().length + (this.expanded ? '，收起' : '，展开'))
-          .onClick((): void => { this.expanded = !this.expanded; })
+          .onClick((): void => { this.onToggle(); })
           if (this.expanded) {
             Divider()
             this.options('喜爱礼物', this.person.gifts)
@@ -1261,14 +1315,16 @@ struct PlanetNeighborsPage {
   initialQuery: string = '';
   @StorageProp('appLanguageLocale') appLocale: string = 'zh-Hans';
   @StorageProp('cardSurface') cardSurface: string = '#FFFFFF';
+  @StorageProp('statusBarHeight') statusBarHeight: number = 0;
   @StorageProp('navigationBarHeight') navigationBarHeight: number = 0;
+  @StorageProp('floatingTopTabBar') floating: boolean = true;
   @StorageProp(PRIMARY_INK_KEY) primaryInk: string = '#1A1A1A';
   @StorageProp('accentColor') accentColor: string = '';
-  @State private region: string = '全部';
-  @State private query: string = '';
-  @State private historyRecords: NeighborGiftRecord[] = [];
+  @State @Watch('onFilterChanged') private region: string = '全部';
+  @State @Watch('onFilterChanged') private query: string = '';
   @State private historyReady: boolean = false;
   @State private historyError: string = '';
+  @State private resultCount: number = 0;
   @State private deletingId: string = '';
   @State private undoVisible: boolean = false;
   @State private undoRecord: NeighborGiftRecord | null = null;
@@ -1278,15 +1334,24 @@ struct PlanetNeighborsPage {
   @State private editorNeighbor: PlanetNeighbor = PLANET_NEIGHBORS[0];
   @State private editorRecord: NeighborGiftRecord | null = null;
   @State private editorSession: number = 0;
+  @State private editorSaving: boolean = false;
+  private editorSavingSession: number = 0;
   @State private searchIndex: NeighborGiftSearchIndex | null = null;
   @State private searchLoading: boolean = true;
   @State private searchFailed: boolean = false;
   @State private searchRevision: number = 0;
+  private historyByNeighbor: Map<string, NeighborGiftRecord[]> = new Map<string, NeighborGiftRecord[]>();
+  private expandedByNeighbor: Map<string, boolean> = new Map<string, boolean>();
+  private settledQuery: string = '';
+  private rowSource: ListDataSource<NeighborListRow> = new ListDataSource<NeighborListRow>();
+  private listScroller: Scroller = new Scroller();
   private alive: boolean = false;
 
   aboutToAppear(): void {
     this.alive = true;
     this.query = this.initialQuery;
+    this.settledQuery = this.query.trim();
+    this.rebuildRows();
     this.refreshHistory();
     this.loadSearchIndex();
   }
@@ -1304,20 +1369,104 @@ struct PlanetNeighborsPage {
       (this.region === '全部' || this.region === person.region) && person.matches(this.query));
   }
 
+  private onFilterChanged(): void {
+    const trimmed: string = this.query.trim();
+    if (trimmed !== this.settledQuery) {
+      this.settledQuery = trimmed;
+      this.expandedByNeighbor.clear();
+    }
+    this.rebuildRows();
+  }
+
+  private isNeighborExpanded(person: PlanetNeighbor, trimmedQuery: string): boolean {
+    const saved: boolean | undefined = this.expandedByNeighbor.get(person.id);
+    return saved !== undefined ? saved : trimmedQuery.length > 0;
+  }
+
+  private toggleNeighborExpanded(person: PlanetNeighbor): void {
+    const next: boolean = !this.isNeighborExpanded(person, this.query.trim());
+    this.expandedByNeighbor.set(person.id, next);
+    this.rebuildRows();
+  }
+
+  private rebuildHistoryGroups(records: NeighborGiftRecord[]): void {
+    const grouped: Map<string, NeighborGiftRecord[]> = new Map<string, NeighborGiftRecord[]>();
+    for (const record of records) {
+      const neighborId: string = record.neighborId;
+      let bucket: NeighborGiftRecord[] | undefined = grouped.get(neighborId);
+      if (bucket === undefined) {
+        bucket = [];
+        grouped.set(neighborId, bucket);
+      }
+      bucket.push(record);
+    }
+    this.historyByNeighbor = grouped;
+  }
+
+  private rebuildRows(): void {
+    const trimmedQuery: string = this.query.trim();
+    const matched: PlanetNeighbor[] = this.results();
+    this.resultCount = matched.length;
+    const rows: NeighborListRow[] = [];
+    for (const person of matched) {
+      const expanded: boolean = this.isNeighborExpanded(person, trimmedQuery);
+      const personRecords: NeighborGiftRecord[] = this.historyByNeighbor.get(person.id) ?? [];
+      const hasConnectedRecords: boolean = expanded && this.historyReady && personRecords.length > 0;
+      const neighborKey: string = 'n:' + neighborGiftKeyPart(person.id) + '|' +
+        neighborGiftKeyPart(trimmedQuery) + '|' +
+        (expanded ? '1' : '0') + '|' +
+        (this.historyReady ? '1' : '0') + '|' +
+        neighborGiftKeyPart(this.historyError) + '|' +
+        personRecords.length.toString();
+      rows.push({
+        key: neighborKey,
+        isRecord: false,
+        person: person,
+        record: null,
+        recordIndex: 0,
+        recordCount: personRecords.length,
+        expanded: expanded,
+        hasConnectedRecords: hasConnectedRecords,
+        deleting: false
+      });
+      if (hasConnectedRecords) {
+        for (let i: number = 0; i < personRecords.length; i++) {
+          const record: NeighborGiftRecord = personRecords[i];
+          const deleting: boolean = this.deletingId === record.id;
+          rows.push({
+            key: 'r:' + neighborGiftKeyPart(person.id) + '|' +
+              neighborGiftRecordRenderKey(record, deleting, i, personRecords.length),
+            isRecord: true,
+            person: person,
+            record: record,
+            recordIndex: i,
+            recordCount: personRecords.length,
+            expanded: true,
+            hasConnectedRecords: true,
+            deleting: deleting
+          });
+        }
+      }
+    }
+    this.rowSource.setAll(rows);
+  }
+
   private async refreshHistory(): Promise<void> {
     try {
       const records: NeighborGiftRecord[] = await NeighborGiftHistoryStore.listAll();
       if (!this.alive) {
         return;
       }
-      this.historyRecords = records;
+      this.rebuildHistoryGroups(records);
       this.historyReady = true;
       this.historyError = '';
+      this.rebuildRows();
     } catch (error) {
       if (!this.alive) {
         return;
       }
       this.historyError = neighborGiftErrorText(error as Error);
+      this.rebuildRows();
     }
   }
 
@@ -1356,16 +1505,21 @@ struct PlanetNeighborsPage {
   }
 
   private openEditor(person: PlanetNeighbor, record: NeighborGiftRecord | null): void {
+    if (this.editorSaving && this.editorOpen) {
+      return;
+    }
     this.editorNeighbor = person;
     this.editorRecord = record;
     this.editorSession += 1;
+    this.editorSaving = false;
     this.editorOpen = true;
   }
 
   private upsertLocal(record: NeighborGiftRecord): void {
+    const existing: NeighborGiftRecord[] = this.historyByNeighbor.get(record.neighborId) ?? [];
     const rows: NeighborGiftRecord[] = [];
     let replaced: boolean = false;
-    for (const item of this.historyRecords) {
+    for (const item of existing) {
       if (item.id === record.id) {
         rows.push(record);
         replaced = true;
@@ -1376,28 +1530,55 @@ struct PlanetNeighborsPage {
     if (!replaced) {
       rows.push(record);
     }
-    this.historyRecords = sortNeighborGiftRecords(rows);
+    this.historyByNeighbor.set(record.neighborId, sortNeighborGiftRecords(rows));
+    this.rebuildRows();
   }
 
-  private removeLocal(id: string): void {
-    this.historyRecords = this.historyRecords.filter((record: NeighborGiftRecord): boolean =>
-      record.id !== id);
-  }
-
-  private async saveEditor(sentOn: string, giftName: string,
-    catalogRef: NeighborGiftCatalogRef | null): Promise<void> {
-    let saved: NeighborGiftRecord;
-    if (this.editorRecord === null) {
-      saved = await NeighborGiftHistoryStore.create(this.editorNeighbor.id, sentOn, giftName, catalogRef);
-    } else {
-      saved = await NeighborGiftHistoryStore.update(this.editorRecord.id, sentOn, giftName, catalogRef);
-    }
-    if (!this.alive) {
+  private removeLocal(id: string, neighborId: string): void {
+    const existing: NeighborGiftRecord[] | undefined = this.historyByNeighbor.get(neighborId);
+    if (existing === undefined) {
       return;
     }
-    this.editorOpen = false;
-    this.upsertLocal(saved);
-    this.refreshHistory();
+    const next: NeighborGiftRecord[] = existing.filter((record: NeighborGiftRecord): boolean =>
+      record.id !== id);
+    if (next.length === 0) {
+      this.historyByNeighbor.delete(neighborId);
+    } else {
+      this.historyByNeighbor.set(neighborId, next);
+    }
+    this.rebuildRows();
+  }
+
+  private async saveEditor(session: number, neighborId: string, recordId: string | null,
+    sentOn: string, giftName: string,
+    catalogRef: NeighborGiftCatalogRef | null): Promise<void> {
+    if (session !== this.editorSession || (this.editorSaving && this.editorSavingSession === session)) {
+      return;
+    }
+    this.editorSaving = true;
+    this.editorSavingSession = session;
+    try {
+      let saved: NeighborGiftRecord;
+      if (recordId === null) {
+        saved = await NeighborGiftHistoryStore.create(neighborId, sentOn, giftName, catalogRef);
+      } else {
+        saved = await NeighborGiftHistoryStore.update(recordId, sentOn, giftName, catalogRef);
+      }
+      if (!this.alive) {
+        return;
+      }
+      this.upsertLocal(saved);
+      if (this.editorSession === session) {
+        this.editorOpen = false;
+      }
+      if (!this.historyReady) {
+        this.refreshHistory();
+      }
+    } finally {
+      if (this.editorSavingSession === session && this.editorSession === session) {
+        this.editorSaving = false;
+      }
+    }
   }
 
   private async deleteGift(record: NeighborGiftRecord): Promise<void> {
@@ -1405,23 +1586,27 @@ struct PlanetNeighborsPage {
       return;
     }
     this.deletingId = record.id;
+    this.rebuildRows();
     try {
       const removed: NeighborGiftRecord = await NeighborGiftHistoryStore.delete(record.id);
       if (!this.alive) {
         return;
       }
       this.deletingId = '';
-      this.removeLocal(removed.id);
+      this.removeLocal(removed.id, removed.neighborId);
       this.undoRecord = removed;
       this.undoMessage = '已删除';
       this.undoVisible = true;
       Haptic.light();
-      this.refreshHistory();
+      if (!this.historyReady) {
+        this.refreshHistory();
+      }
     } catch (error) {
       if (!this.alive) {
         return;
       }
       this.deletingId = '';
+      this.rebuildRows();
       this.showToast('删除失败（' + neighborGiftErrorText(error as Error) + '）');
     }
   }
@@ -1443,7 +1628,9 @@ struct PlanetNeighborsPage {
         this.undoRecord = null;
       }
       this.upsertLocal(restored);
-      this.refreshHistory();
+      if (!this.historyReady) {
+        this.refreshHistory();
+      }
     } catch (error) {
       if (!this.alive) {
         return;
@@ -1513,8 +1700,13 @@ struct PlanetNeighborsPage {
           exactCandidates: (value: string): GiftSearchCandidate[] => this.exactGifts(value),
           onSubmit: (sentOn: string, giftName: string,
             catalogRef: NeighborGiftCatalogRef | null): Promise<void> =>
-            this.saveEditor(sentOn, giftName, catalogRef),
+            this.saveEditor(session, this.editorNeighbor.id,
+              this.editorRecord === null ? null : this.editorRecord.id,
+              sentOn, giftName, catalogRef),
           onCancel: (): void => {
+            if (this.editorSaving || session !== this.editorSession) {
+              return;
+            }
             this.editorOpen = false;
           }
         })
@@ -1526,33 +1718,98 @@ struct PlanetNeighborsPage {
 
   @Builder
   private neighborList() {
-    ForEach(this.results(), (person: PlanetNeighbor) => {
-      PlanetNeighborCard({
-        person: person,
-        query: this.query,
-        historyRecords: $historyRecords,
-        historyReady: $historyReady,
-        historyError: $historyError,
-        deletingId: $deletingId,
-        onCreate: (): void => {
-          this.openEditor(person, null);
-        },
-        onEdit: (record: NeighborGiftRecord): void => {
-          this.openEditor(person, record);
-        },
-        onDelete: (record: NeighborGiftRecord): void => {
-          this.deleteGift(record);
+    List({ scroller: this.listScroller }) {
+      ListItem() {
+        Column({ space: 12 }) {
+          if (!this.floating) {
+            FloatingTopTabBar({
+              options: planetTabs(NEIGHBOR_REGIONS),
+              selectedKey: this.region,
+              onSelect: (key: string): void => {
+                this.region = key;
+                this.query = '';
+                this.listScroller.scrollEdge(Edge.Top);
+              }
+            })
+          }
+          if (this.query.length > 0) {
+            Button(this.query + '  ×', { buttonStyle: ButtonStyleMode.TEXTUAL })
+              .accessibilityText('清除搜索' + this.query)
+              .onClick((): void => { this.query = ''; })
+          }
         }
-      })
-    }, (person: PlanetNeighbor): string => person.id + ':' + this.query.trim())
-    if (this.results().length === 0) {
-      PlanetGuideEmpty({
-        onClear: (): void => {
-          this.query = '';
-          this.region = '全部';
+        .width('100%')
+        .alignItems(HorizontalAlign.Start)
+        .padding({
+          top: TITLE_BAR_HEIGHT + this.statusBarHeight + (this.floating ? TOP_TAB_AVOID_HEIGHT : 0),
+          bottom: (!this.floating || this.query.length > 0) ? 12 : 0
+        })
+      }
+      LazyForEach(this.rowSource, (row: NeighborListRow) => {
+        ListItem() {
+          if (!row.isRecord) {
+            PlanetNeighborCard({
+              person: row.person,
+              query: this.query,
+              expanded: row.expanded,
+              hasConnectedRecords: row.hasConnectedRecords,
+              historyCount: row.recordCount,
+              historyReady: this.historyReady,
+              historyError: this.historyError,
+              onToggle: (): void => {
+                this.toggleNeighborExpanded(row.person);
+              },
+              onCreate: (): void => {
+                this.openEditor(row.person, null);
+              }
+            })
+          } else if (row.record !== null) {
+            Column() {
+              GiftRecordCard({
+                record: row.record,
+                deleting: row.deleting,
+                recordIndex: row.recordIndex,
+                recordCount: row.recordCount,
+                onEdit: (target: NeighborGiftRecord): void => {
+                  this.openEditor(row.person, target);
+                },
+                onDelete: (target: NeighborGiftRecord): void => {
+                  this.deleteGift(target);
+                }
+              })
+            }
+            .width('100%')
+            .padding({ left: 16, right: 16, bottom: row.recordIndex === row.recordCount - 1 ? 16 : 4 })
+            .backgroundColor(this.cardSurface)
+            .borderRadius({ bottomLeft: row.recordIndex === row.recordCount - 1 ? 20 : 0,
+              bottomRight: row.recordIndex === row.recordCount - 1 ? 20 : 0 })
+            .border({ width: { left: 1, right: 1, bottom: row.recordIndex === row.recordCount - 1 ? 1 : 0, top: 0 },
+              color: withAlpha(this.accent(), 0.10) })
+          }
         }
-      })
+        .margin({ bottom: row.hasConnectedRecords && (!row.isRecord || row.recordIndex !== row.recordCount - 1) ? 0 : 12 })
+      }, (row: NeighborListRow): string => row.key)
+      if (this.resultCount === 0) {
+        ListItem() {
+          PlanetGuideEmpty({
+            onClear: (): void => {
+              this.query = '';
+              this.region = '全部';
+            }
+          })
+        }
+      }
+      ListItem() {
+        Column()
+          .width('100%')
+          .height(this.navigationBarHeight + HOME_STANDALONE_ACTION_SIZE + (this.resultCount === 0 ? 32 : 20))
+      }
     }
+    .width('100%')
+    .height('100%')
+    .padding({ left: HwSpace.lg, right: HwSpace.lg })
+    .scrollBar(BarState.Off)
+    .cachedCount(6)
   }
 
   @Builder
@@ -1568,9 +1825,10 @@ struct PlanetNeighborsPage {
         guideTitle: '友邻喜好',
         searchTitle: '搜索友邻',
         hint: '友邻、礼物或词条',
-        regions: ['全部', '初始', '禾夏', '塔法', '沐雪季'],
+        regions: NEIGHBOR_REGIONS,
         region: $region,
         query: $query,
+        customScroller: this.listScroller,
         findResults: (term: string): string[] => PLANET_NEIGHBORS.filter((person: PlanetNeighbor): boolean =>
           person.matches(term)).map((person: PlanetNeighbor): string => person.name),
         onSearchSelect: (term: string): void => {
@@ -1596,8 +1854,10 @@ struct PlanetNeighborsPage {
       shadow: { radius: 0 },
       systemMaterial: emptyMaterial() ?? undefined,
       keyboardAvoidMode: SheetKeyboardAvoidMode.RESIZE_ONLY,
-      onDisappear: (): void => {
-        this.editorOpen = false;
+      onWillDismiss: (dismissSheetAction: DismissSheetAction): void => {
+        if (!this.editorSaving) {
+          dismissSheetAction.dismiss();
+        }
       }
     })
   }

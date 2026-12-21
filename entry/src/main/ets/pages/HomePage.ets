@@ -14,12 +14,14 @@ import { SelectChip } from '../components/SelectChip';
 import { PLANET_CODES } from '../models/PlanetCodes';
 import { PLANET_FLOWERS } from '../models/PlanetFlowers';
 import { PLANET_NEIGHBORS } from '../models/PlanetNeighbors';
+import { catalogMatchesKeyword } from '../models/PlanetCatalogModels';
 import { PlanetRecipe, filterPlanetRecipes } from '../models/PlanetRecipeModels';
 import { PlanetRecipesRouteParam } from '../models/ToolRoutes';
 import { PlanetRecipeRepository } from '../repositories/PlanetRecipeRepository';
 import { PlanetCatalogRepository } from '../repositories/PlanetCatalogRepository';
 import { PlanetGiftStore } from '../storage/PlanetGiftStore';
 import { PlanetCodeStore } from '../storage/PlanetCodeStore';
+import { Logger } from '../utils/Logger';
 import { markPageEnter } from '../utils/PageEnter';
 import { NO_PRESS_TINT_THEME } from '../utils/SystemMaterial';
 import { SmartGripController } from '../utils/SmartGripController';
@@ -54,8 +56,14 @@ struct HomePage {
   @State marked: number = 0;
   @State scrollPosition: number = 0;
   @State entered: boolean = false;
-  @State @Watch('refreshHits') term: string = '';
+  @State @Watch('onTermChanged') term: string = '';
   @State @Watch('refreshHits') domain: string = '全部';
+  private hitDebounceTimer: number = -1;
+  private alive: boolean = false;
+  private recipesFailed: boolean = false;
+  private catalogFailed: boolean = false;
+  private recipesLoading: boolean = false;
+  private catalogLoading: boolean = false;
   private catalogRows: PlanetRecipe[] = [];
   private hitSource: ListDataSource<Hit> = new ListDataSource<Hit>();
   @State hitCount: number = 0;
@@ -69,15 +77,72 @@ struct HomePage {
     PLANET_CODES.filter(row => row.region==='国际服').length;
 
   aboutToAppear(): void {
+    this.alive = true;
     markPageEnter();
-    PlanetRecipeRepository.load().then(data => {this.recipes=data.recipes; this.refreshHits();});
-    PlanetCatalogRepository.load().then(data => {this.catalogRows = data.recipes;
-      const live = data.recipes.filter(row => row.catalogItem?.scope === '公测');
-      this.catalogCount = live.length; this.catalogGroups = new Set(live.map(row => row.group)).size;
-      this.refreshHits();});
+    this.loadRecipes();
+    this.loadCatalog();
     this.refreshGifts(); AppStorage.setOrCreate('usedCodes',PlanetCodeStore.used()); this.syncGrip();
   }
-  aboutToDisappear(): void { this.visible=false; this.grip.stop(); }
+  aboutToDisappear(): void { this.alive = false; this.visible=false; this.clearHitDebounce(); this.grip.stop(); }
+  private clearHitDebounce(): void {
+    if (this.hitDebounceTimer >= 0) {
+      clearTimeout(this.hitDebounceTimer);
+      this.hitDebounceTimer = -1;
+    }
+  }
+  private scheduleRefreshHits(immediate: boolean = false): void {
+    if (immediate) {
+      this.refreshHits();
+      return;
+    }
+    this.clearHitDebounce();
+    this.hitDebounceTimer = setTimeout((): void => {
+      this.hitDebounceTimer = -1;
+      if (this.alive) {
+        this.refreshHits();
+      }
+    }, 120);
+  }
+  private onTermChanged(): void {
+    this.scheduleRefreshHits(this.term.trim().length === 0);
+  }
+  private loadRecipes(): void {
+    if (this.recipesLoading) { return; }
+    this.recipesLoading = true;
+    this.recipesFailed = false;
+    PlanetRecipeRepository.load().then((data) => {
+      if (!this.alive) { return; }
+      this.recipes = data.recipes;
+      this.recipesFailed = false;
+      this.refreshHits();
+    }).catch(() => {
+      if (!this.alive) { return; }
+      this.recipesFailed = true;
+      Logger.warn('首页菜谱读取失败');
+    }).finally(() => {
+      this.recipesLoading = false;
+    });
+  }
+  private loadCatalog(): void {
+    if (this.catalogLoading) { return; }
+    this.catalogLoading = true;
+    this.catalogFailed = false;
+    PlanetCatalogRepository.load().then((data) => {
+      if (!this.alive) { return; }
+      this.catalogRows = data.recipes;
+      const live = data.recipes.filter(row => row.catalogItem?.scope === '公测');
+      this.catalogCount = live.length;
+      this.catalogGroups = new Set(live.map(row => row.group)).size;
+      this.catalogFailed = false;
+      this.refreshHits();
+    }).catch(() => {
+      if (!this.alive) { return; }
+      this.catalogFailed = true;
+      Logger.warn('首页图鉴读取失败');
+    }).finally(() => {
+      this.catalogLoading = false;
+    });
+  }
   private refreshGifts(): void {
     this.marked=PLANET_NEIGHBORS.reduce((sum,person) => sum+PlanetGiftStore.read(person).length,0);
   }
@@ -97,8 +162,13 @@ struct HomePage {
     if (this.tab===tab) { this.scrollers[tab].scrollEdge(Edge.Top); }
     this.tab=tab;
   }
-  private search(): void { this.term=''; this.domain='全部'; this.searching=true; }
+  private retryFailedLoads(): void {
+    if (this.recipesFailed) { this.loadRecipes(); }
+    if (this.catalogFailed) { this.loadCatalog(); }
+  }
+  private search(): void { this.retryFailedLoads(); this.term=''; this.domain='全部'; this.searching=true; }
   private refreshHits(): void {
+    this.clearHitDebounce();
     const hits = this.hits(); this.hitSource.setAll(hits); this.hitCount = hits.length;
   }
   private hits(): Hit[] {
@@ -110,7 +180,7 @@ struct HomePage {
     }
     if (this.domain==='全部' || this.domain==='图鉴') {
       for (const row of this.catalogRows) {
-        if (row.searchText?.includes(q)) { results.push({kind:4,name:row.name,key:row.id,detail:row.group}); }
+        if (catalogMatchesKeyword(row, q)) { results.push({kind:4,name:row.name,key:row.id,detail:row.group}); }
       }
     }
     if (this.domain==='全部' || this.domain==='花卉') {
@@ -151,7 +221,7 @@ struct HomePage {
               Text(hit.name).fontSize(16).fontColor(this.ink).layoutWeight(1)
               Text(hit.detail ? hit.detail+' · '+HIT_LABELS[hit.kind] : HIT_LABELS[hit.kind]).fontSize(12).fontColor(this.ink)
             }.width('100%').padding(12).constraintSize({minHeight:48})
-            .hoverEffect(HoverEffect.None).onClick(() => { this.pending=hit; this.searching=false; })
+            .hoverEffect(HoverEffect.None).onClick(() => { if (this.hitDebounceTimer >= 0) { return; } this.pending=hit; this.searching=false; })
           }
         },(hit:Hit) => hit.kind+'-'+hit.key)
         if (this.term.trim().length && !this.hitCount) { ListItem() { EmptyState({title:'没有匹配结果'}) } }
@@ -163,7 +233,7 @@ struct HomePage {
     GuideSearchLayout({title:'搜索谷地',placeholder:'菜谱、图鉴、花卉、友邻或兑换码',keyword:this.term,clearable:true,
       leadingSymbol:$r('sys.symbol.arrow_counterclockwise'),leadingLabel:'清除筛选',leadingActive:this.domain!=='全部'||this.term.length>0,
       onLeadingAction:() => {this.domain='全部'; this.term='';},
-      onClose:() => {this.searching=false;},onKeywordChange:(term:string) => {this.term=term;},
+      onSubmit:() => this.refreshHits(),onClose:() => {this.searching=false;},onKeywordChange:(term:string) => {this.term=term;},
       body:() => {this.searchBody()}})
   }
   @Builder
@@ -289,7 +359,7 @@ struct HomePage {
     .titleMode(HdsNavigationTitleMode.FREE).hideBackButton(true).hideTitleBar(this.wide).hideToolBar(true,true)
     .bindToScrollable([this.scrollers[this.tab]])
     .ignoreLayoutSafeArea([LayoutSafeAreaType.SYSTEM], [LayoutSafeAreaEdge.BOTTOM])
-    .onNavBarStateChange((shown:boolean) => { this.visible=shown; })
+    .onNavBarStateChange((shown:boolean) => { this.visible=shown; if (shown) { this.retryFailedLoads(); } })
     .onAreaChange((_old,area) => {this.wide=Number(area.width)>=600;})
   }
 }

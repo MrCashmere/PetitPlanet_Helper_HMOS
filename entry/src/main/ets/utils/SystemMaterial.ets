@@ -42,7 +42,11 @@ export function systemMaterialError(): string {
 }
 
 export function isSystemMaterialDisabled(): boolean {
-  return systemMaterialState() === uiMaterial.MaterialState.DISABLE;
+  try {
+    return isApi26OrAbove() && systemMaterialState() === uiMaterial.MaterialState.DISABLE;
+  } catch (_) {
+    return false;
+  }
 }
 
 let immersiveSupport: boolean | undefined = undefined;
@@ -83,10 +87,6 @@ let ultraThinFlatMaterialResolved: boolean = false;
 
 const interactiveMaterials: Map<string, uiMaterial.Material | null> = new Map();
 
-function materialStyle(ultraThin: boolean = false): uiMaterial.ImmersiveStyle {
-  return (ultraThin ? uiMaterial.ImmersiveStyle.ULTRA_THIN : uiMaterial.ImmersiveStyle.THIN) as uiMaterial.ImmersiveStyle;
-}
-
 const DARK_THIN_MATERIAL_COLOR: string = '#6614141A';
 const DARK_ULTRA_THIN_MATERIAL_COLOR: string = '#4D14141A';
 
@@ -118,14 +118,14 @@ function buildImmersiveMaterial(interactive: boolean = false,
                                ultraThin: boolean = false,
                                materialColor: string = ''): uiMaterial.Material | null {
   try {
+    const style = ultraThin ? uiMaterial.ImmersiveStyle.ULTRA_THIN : uiMaterial.ImmersiveStyle.THIN;
     if (interactive) {
-
       const lightOptions: uiMaterial.LightEffectOptions = {};
       if (lightColor.length > 0) {
         lightOptions.color = lightColor;
       }
       const options: uiMaterial.ImmersiveOptions = {
-        style: materialStyle(ultraThin),
+        style: style,
         interactive: true,
         lightEffect: lightOptions
       };
@@ -137,7 +137,7 @@ function buildImmersiveMaterial(interactive: boolean = false,
     if (!withShadow) {
 
       const options: uiMaterial.ImmersiveOptions = {
-        style: materialStyle(ultraThin),
+        style: style,
         applyShadow: false
       };
       if (materialColor.length > 0) {
@@ -147,7 +147,7 @@ function buildImmersiveMaterial(interactive: boolean = false,
     }
 
     const options: uiMaterial.ImmersiveOptions = {
-      style: materialStyle(ultraThin)
+      style: style
     };
     if (materialColor.length > 0) {
       options.materialColor = materialColor;
@@ -333,6 +333,17 @@ export function getSheetMaterialBlur(thickness: SheetMaterialThickness | null): 
   return thickness === null ? BlurStyle.COMPONENT_THICK : sheetBlurStyles[thickness];
 }
 
+export function applySystemMaterial(instance: CommonAttribute, material: uiMaterial.Material | null): boolean {
+  if (material === null || !isApi26OrAbove()) { return false; }
+  try {
+    instance.systemMaterial(material);
+    return true;
+  } catch (error) {
+    materialError = (error as Error).message;
+    return false;
+  }
+}
+
 export function applyMaterialCarrier(
   instance: CommonAttribute,
   fallbackBlur: boolean = true,
@@ -346,8 +357,7 @@ export function applyMaterialCarrier(
 ): boolean {
   if (alwaysMaterial || materialWanted(immersiveEnabled(), keepMaterial)) {
     const material = getImmersiveMaterial(interactive, withShadow, interactive ? lightColor : '', ultraThin, materialColor);
-    if (material !== null) {
-      instance.systemMaterial(material);
+    if (applySystemMaterial(instance, material)) {
       return true;
     }
   }
@@ -373,10 +383,7 @@ export function applySolidSurfaceCarrier(instance: CommonAttribute, surface: str
     offsetY: SOLID_SHADOW_OFFSET_Y
   };
   instance.shadow(shadow);
-  const none: uiMaterial.Material | null = emptyMaterial();
-  if (none !== null) {
-    instance.systemMaterial(none);
-  }
+  applySystemMaterial(instance, emptyMaterial());
 }
 
 const SOLID_SHADOW_RADIUS: number = 10;
@@ -403,7 +410,7 @@ export function materialDiagnostics(themedLightOn: boolean = true, accentColor: 
   const state = systemMaterialState();
   const stateText = state === null
     ? 'null(接口不可用)'
-    : (state === uiMaterial.MaterialState.DISABLE ? 'DISABLE(全局关闭)' : '非DISABLE');
+    : (isSystemMaterialDisabled() ? 'DISABLE(全局关闭)' : '非DISABLE');
   const material = getImmersiveMaterial();
   const materialText = material === null ? '构造失败' : '已构造';
   const light = pressLightColor(themedLightOn, accentColor);

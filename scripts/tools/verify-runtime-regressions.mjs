@@ -1,0 +1,176 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { runInNewContext } from 'node:vm';
+import { setImmediate } from 'node:timers/promises';
+
+function source(name) {
+  return readFileSync(new URL('../../entry/src/main/ets/' + name + '.ets', import.meta.url), 'utf8');
+}
+
+function block(text, start, end) {
+  const from = text.indexOf(start);
+  const to = text.indexOf(end, from + 1);
+  assert.ok(from >= 0 && to > from, '找不到待测代码 ' + start);
+  return text.slice(from, to);
+}
+
+function evaluate(text, context) {
+  return runInNewContext(stripTypeScriptTypes(text), context);
+}
+
+const gifts = source('pages/PlanetNeighborsPage');
+const models = stripTypeScriptTypes(source('models/NeighborGiftModels'));
+const { sortNeighborGiftRecords } = await import('data:text/javascript;base64,' + Buffer.from(models).toString('base64'));
+const pending = [];
+const store = {
+  create: () => new Promise((resolve, reject) => pending.push({ resolve, reject }))
+};
+const page = evaluate(
+  block(gifts, 'function neighborGiftErrorText', 'function giftSourceTagBackground') +
+  'class Page {\n' +
+  block(gifts, '  private isNeighborExpanded(', '  private async refreshHistory(') +
+  block(gifts, '  private openEditor(', '  private showToast(') +
+  '}\nnew Page()', { NeighborGiftHistoryStore: store, sortNeighborGiftRecords, Haptic: { light() {} } });
+const person = { id: 'A' };
+const other = { id: 'B' };
+let rows;
+Object.assign(page, {
+  alive: true, editorSession: 0, editorOpen: false, editorSaving: false,
+  historyReady: true, historyError: '', query: '礼物', deletingId: '',
+  expandedByNeighbor: new Map(), results: () => [person, other],
+  rowSource: { setAll: value => { rows = value; } }
+});
+let reads = 0;
+const records = Array.from({ length: 1000 }, (_, i) => ({
+  get neighborId() { reads++; return 'A'; },
+  id: String(i), catalogRef: null, sentOn: '2026-01-01', giftName: '礼物', createdAtMs: 1000 - i
+}));
+page.rebuildHistoryGroups(records);
+page.rebuildRows();
+assert.equal(reads, records.length);
+assert.equal(rows.length, 1002);
+assert.equal(new Set(rows.map(row => row.key)).size, rows.length);
+assert.equal(rows[1000].record, records[999]);
+page.toggleNeighborExpanded(person);
+assert.equal(rows.length, 2);
+page.toggleNeighborExpanded(person);
+assert.equal(reads, 1000, '展开和收起无需重新扫描归属');
+page.removeLocal('0', 'A');
+assert.equal(rows[1].record.id, '1');
+assert.equal(rows[1].recordIndex, 0);
+page.upsertLocal(records[0]);
+assert.equal(rows[1].record.id, '0');
+
+page.openEditor(person, null);
+const save = () => page.saveEditor(page.editorSession, page.editorNeighbor.id, null, '2026-01-02', '礼物', null);
+const first = save();
+await save();
+assert.equal(pending.length, 1, '同一编辑器重复保存被阻止');
+page.openEditor(other, null);
+assert.equal(page.editorNeighbor, person);
+page.editorOpen = false;
+page.openEditor(other, null);
+const second = save();
+pending[0].resolve({ ...records[0], id: 'saved', neighborId: 'A' });
+await first;
+assert.ok(page.editorOpen && page.editorSaving && page.editorNeighbor === other);
+assert.equal(page.historyByNeighbor.get('A').length, 1001);
+pending[1].reject(new Error('写入失败'));
+await assert.rejects(second, /写入失败/);
+assert.ok(page.editorOpen && !page.editorSaving);
+const retry = save();
+pending[2].resolve({ ...records[0], id: 'retried', neighborId: 'B' });
+await retry;
+assert.ok(!page.editorOpen && !page.editorSaving);
+
+let restores = 0;
+Object.assign(page, { undoing: false, undoVisible: false, showToast() {} });
+store.delete = async id => {
+  if (id === '1') throw Error('写入失败');
+  return records[0];
+};
+await page.deleteGift(records[0]);
+await page.deleteGift(records[1]);
+assert.ok(page.undoVisible && page.undoRecord.id === '0');
+store.restore = async snapshot => {
+  if (++restores === 1) throw Error('写入失败');
+  return snapshot;
+};
+await page.restoreUndo();
+assert.ok(page.undoVisible && !page.undoing && page.undoRecord.id === '0');
+await Promise.all([page.restoreUndo(), page.restoreUndo()]);
+assert.equal(restores, 2);
+assert.ok(!page.undoVisible && page.undoRecord === null);
+assert.equal(page.historyByNeighbor.get('A').filter(row => row.id === '0').length, 1);
+
+let tick, starts = 0, stops = 0, frames = 0;
+const clock = evaluate(source('components/ValleyCanvas').split('@Component')[0] + '\ncanvasClock', {
+  setInterval: callback => { tick = callback; return ++starts; },
+  clearInterval: () => { stops++; }
+});
+const callbacks = Array.from({ length: 8 }, () => () => { frames++; });
+callbacks.forEach(cb => clock.subscribe(cb));
+assert.equal(starts, 1);
+tick();
+assert.equal(frames, 8);
+callbacks.slice(1).forEach(cb => clock.unsubscribe(cb));
+assert.equal(stops, 0);
+tick();
+assert.equal(frames, 9);
+clock.unsubscribe(callbacks[0]);
+assert.equal(stops, 1);
+
+let attempts = 0, refreshes = 0;
+const home = source('pages/HomePage');
+const timers = new Map();
+let serial = 0;
+const homePage = evaluate('class Home {\n' +
+  block(home, '  private clearHitDebounce()', '  private refreshGifts()') +
+  block(home, '  private retryFailedLoads()', '  private search()') +
+  '}\nnew Home()', {
+    Logger: { warn() {} },
+    PlanetRecipeRepository: {
+      async load() {
+        if (++attempts === 1) throw new Error('不可用');
+        return { recipes: [1] };
+      }
+    },
+    PlanetCatalogRepository: { async load() { return { recipes: [] }; } },
+    setTimeout(cb) { timers.set(++serial, cb); return serial; },
+    clearTimeout(id) { timers.delete(id); }
+  });
+Object.assign(homePage, { alive: true, hitDebounceTimer: -1, refreshHits() { refreshes++; } });
+homePage.loadRecipes();
+homePage.loadRecipes();
+homePage.loadCatalog();
+await setImmediate();
+assert.equal(attempts, 1);
+assert.ok(homePage.recipesFailed && !homePage.catalogFailed);
+homePage.retryFailedLoads();
+await setImmediate();
+assert.ok(!homePage.recipesFailed && homePage.recipes.length === 1);
+assert.equal(refreshes, 2);
+for (const term of ['可', '可制', '可制作']) {
+  homePage.term = term;
+  homePage.onTermChanged();
+}
+assert.equal(timers.size, 1);
+timers.values().next().value();
+assert.equal(refreshes, 3);
+
+const settings = evaluate(source('storage/AppSettingsStore').replace(/^import .*$/gm, '').replace('export class', 'class') +
+  '\nAppSettingsStore', { Logger: { warn() {} }, setTimeout: () => 1 });
+let saved = '["existing"]';
+settings.prefs = {
+  hasSync: () => true, getSync() { throw new Error('读取失败'); },
+  putSync(key, value) { saved = value; }
+};
+assert.equal(settings.getStringArray('marks', []).length, 0);
+settings.setStringArray('marks', []);
+assert.equal(saved, '["existing"]');
+settings.prefs.getSync = () => saved;
+assert.equal(settings.getStringArray('marks', [])[0], 'existing');
+settings.setStringArray('marks', ['updated']);
+assert.equal(saved, '["updated"]');
+console.log('运行逻辑回归通过，1000 条送礼记录归属读取 1000 次，8 个画布共用 1 个时钟，保存、重试、防抖与读失败保护通过');

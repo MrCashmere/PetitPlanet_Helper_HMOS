@@ -28,6 +28,7 @@ export struct PlanetGuideLayout {
   @Link region: string;
   findResults: (query: string) => string[] = (_query: string): string[] => [];
   onSearchSelect: (term: string) => void = (_term: string): void => {};
+  customScroller: Scroller | null = null;
   @BuilderParam content: () => void;
   @BuilderParam guideOverlay: () => void = this.emptyOverlay;
   @State private searching: boolean = false;
@@ -66,16 +67,20 @@ export struct PlanetGuideLayout {
     this.searching = false;
   }
 
+  private activeScroller(): Scroller {
+    return this.customScroller ?? this.scroller;
+  }
+
   private choose(term: string): void {
     this.onSearchSelect(term.trim());
-    this.scroller.scrollEdge(Edge.Top);
+    this.activeScroller().scrollEdge(Edge.Top);
     this.closeSearch();
   }
 
   private chooseRegion(key: string): void {
     this.region = key;
     this.query = '';
-    this.scroller.scrollEdge(Edge.Top);
+    this.activeScroller().scrollEdge(Edge.Top);
   }
 
   @Builder
@@ -109,29 +114,33 @@ export struct PlanetGuideLayout {
   }
 
   build() {
-    ToolScaffold({ title: this.guideTitle, customScroller: this.scroller,
+    ToolScaffold({ title: this.guideTitle, customScroller: this.activeScroller(),
       floatingTabOptions: planetTabs(this.regions), floatingTabSelectedKey: this.region,
       onFloatingTabSelect: (key: string): void => this.chooseRegion(key),
       onShownAction: (): void => { this.visible = true; this.syncGrip(); },
       onHiddenAction: (): void => { this.visible = false; this.syncGrip(); } }) {
       Stack({ alignContent: Alignment.Bottom }) {
-        Scroll(this.scroller) {
-          Column({ space: 12 }) {
-            if (!this.floating) {
-              FloatingTopTabBar({ options: planetTabs(this.regions), selectedKey: this.region,
-                onSelect: (key: string): void => this.chooseRegion(key) })
-            }
-            if (this.query.length > 0) {
-              Button(this.query + '  ×', { buttonStyle: ButtonStyleMode.TEXTUAL })
-                .accessibilityText('清除搜索' + this.query)
-                .onClick((): void => { this.query = ''; })
-            }
-            this.content()
-          }.width('100%').alignItems(HorizontalAlign.Start)
-          .padding({ left: HwSpace.lg, right: HwSpace.lg,
-            top: TITLE_BAR_HEIGHT + this.statusBarHeight + (this.floating ? TOP_TAB_AVOID_HEIGHT : 0),
-            bottom: this.navigationBarHeight + HOME_STANDALONE_ACTION_SIZE + 32 })
-        }.width('100%').height('100%').scrollBar(BarState.Off).align(Alignment.Top)
+        if (this.customScroller !== null) {
+          this.content()
+        } else {
+          Scroll(this.scroller) {
+            Column({ space: 12 }) {
+              if (!this.floating) {
+                FloatingTopTabBar({ options: planetTabs(this.regions), selectedKey: this.region,
+                  onSelect: (key: string): void => this.chooseRegion(key) })
+              }
+              if (this.query.length > 0) {
+                Button(this.query + '  ×', { buttonStyle: ButtonStyleMode.TEXTUAL })
+                  .accessibilityText('清除搜索' + this.query)
+                  .onClick((): void => { this.query = ''; })
+              }
+              this.content()
+            }.width('100%').alignItems(HorizontalAlign.Start)
+            .padding({ left: HwSpace.lg, right: HwSpace.lg,
+              top: TITLE_BAR_HEIGHT + this.statusBarHeight + (this.floating ? TOP_TAB_AVOID_HEIGHT : 0),
+              bottom: this.navigationBarHeight + HOME_STANDALONE_ACTION_SIZE + 32 })
+          }.width('100%').height('100%').scrollBar(BarState.Off).align(Alignment.Top)
+        }
         if (!this.searching) {
           Flex({ direction: this.buttonRight ? FlexDirection.RowReverse : FlexDirection.Row }) {
             StandaloneBlueActionButton({ symbol: $r('sys.symbol.magnifyingglass'), accessibilityLabel: this.searchTitle,

@@ -44,26 +44,27 @@ export class SmartGripController {
       this.onSideChanged = onSideChanged;
       return true;
     }
-    if (!canIUse('SystemCapability.MultimodalAwareness.Motion')) {
-      return false;
+    if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
+      this.onSideChanged = onSideChanged;
+      try {
+        motion.on('holdingHandChanged', this.listener);
+        this.subscribed = true;
+        return true;
+      } catch (error) {
+        this.stop();
+        Logger.warn(`智感握姿订阅失败：${error}`);
+        return false;
+      }
     }
-    this.onSideChanged = onSideChanged;
-    try {
-      motion.on('holdingHandChanged', this.listener);
-      this.subscribed = true;
-      return true;
-    } catch (error) {
-      this.stop();
-      Logger.warn(`智感握姿订阅失败：${error}`);
-      return false;
-    }
+    return false;
   }
 
   stop(): void {
     this.cancelPendingChange();
     this.onSideChanged = undefined;
-    if (this.subscribed) {
-      this.subscribed = false;
+    if (!this.subscribed) { return; }
+    this.subscribed = false;
+    if (canIUse('SystemCapability.MultimodalAwareness.Motion')) {
       try {
         motion.off('holdingHandChanged', this.listener);
       } catch (error) {

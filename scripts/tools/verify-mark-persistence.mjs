@@ -1,0 +1,226 @@
+import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
+import { stripTypeScriptTypes } from 'node:module';
+import { setImmediate } from 'node:timers/promises';
+import { runInNewContext } from 'node:vm';
+
+const sources = ['AppSettingsStore', 'PlanetCodeStore', 'PlanetGiftStore'].map(name =>
+  readFileSync(new URL('../../entry/src/main/ets/storage/' + name + '.ets', import.meta.url), 'utf8')
+    .replace(/^import .*$/gm, '').replace('export class', 'class')
+).join('\n');
+const script = stripTypeScriptTypes(sources) + '\n;({AppSettingsStore,PlanetCodeStore,PlanetGiftStore})';
+const person = { name: '测试', markable: () => ['A', 'B', 'C'] };
+
+function fixture(initial = '["A"]') {
+  const keys = ['svCodes.v1', 'svGift.v1.测试'];
+  const disk = new Map(initial === null ? [] : keys.map(key => [key, initial]));
+  const memory = new Map(disk);
+  const ui = new Map([['usedCodes', initial === null ? [] : ['A']], ['giftRevision', 0]]);
+  const timers = new Map();
+  let nextTimer = 1;
+  const control = { fail: '', failPutKey: '', failDeleteKey: '', barrier: null, writes: 0, flushes: 0, flushHook: null };
+  const prefs = {
+    hasSync: key => memory.has(key),
+    getSync(key, fallback) {
+      if (control.fail === 'read') throw Error('read');
+      return memory.has(key) ? memory.get(key) : fallback;
+    },
+    putSync(key, raw) {
+      if (control.fail === 'put' || control.failPutKey === key) throw Error('put');
+      control.writes++;
+      memory.set(key, raw);
+    },
+    deleteSync(key) {
+      if (control.fail === 'delete' || control.failDeleteKey === key) throw Error('delete');
+      memory.delete(key);
+    },
+    async flush() {
+      control.flushes++;
+      if (control.flushHook) await control.flushHook();
+      if (control.barrier) await control.barrier;
+      if (control.fail === 'flush') throw Error('flush');
+      disk.clear();
+      memory.forEach((value, key) => disk.set(key, value));
+    }
+  };
+  const stores = runInNewContext(script, {
+    preferences: { getPreferencesSync: () => prefs }, Logger: { warn() {} },
+    AppStorage: { get: key => ui.get(key), setOrCreate: (key, val) => ui.set(key, val) },
+    PLANET_CODES: ['A','B','C'].map(code => ({code})),
+    setTimeout(cb) { const id = nextTimer++; timers.set(id, cb); return id; },
+    clearTimeout(id) { timers.delete(id); }
+  });
+  stores.AppSettingsStore.init({});
+  return { ...stores, control, ui, memory, disk, timers };
+}
+
+for (const fail of ['read', 'put', 'flush', 'invalid', 'wrongType', 'badEntry']) {
+  const original = ({ invalid: '[', wrongType: 42, badEntry: '["A",42]' })[fail] ?? '["A"]';
+  const { control, ui, disk, memory, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture(original);
+  control.fail = fail;
+  await Promise.allSettled([codes.toggle('B'), gifts.setMarked(person, 'B', true)]);
+  assert.deepEqual([...ui.get('usedCodes')], ['A'], fail);
+  assert.equal(ui.get('giftRevision'), 0, fail);
+  assert.deepEqual([...disk.values()], [original, original], fail);
+  assert.deepEqual(memory, disk, fail);
+  if (fail !== 'flush') assert.equal(control.writes, 0, fail);
+  if (['read', 'put', 'flush'].includes(fail)) {
+    control.fail = '';
+    await codes.toggle('C');
+    await gifts.setMarked(person, 'C', true);
+    assert.deepEqual([...codes.used()], ['A', 'C']);
+    assert.deepEqual([...gifts.read(person)], ['A', 'C']);
+  }
+}
+{
+  const { control, ui, memory, disk, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture(null);
+  control.fail = 'flush';
+  await Promise.allSettled([codes.toggle('B'), gifts.setMarked(person, 'B', true)]);
+  assert.equal(memory.size, 0);
+  assert.equal(disk.size, 0);
+  assert.equal(ui.get('giftRevision'), 0);
+}
+{
+  const { control, ui, disk, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture();
+  let release;
+  control.barrier = new Promise(resolve => { release = resolve; });
+  const pending = [codes.toggle('B'), codes.toggle('C'), gifts.setMarked(person,'B',true), gifts.setMarked(person,'C',true)];
+  await setImmediate();
+  assert.deepEqual([...ui.get('usedCodes')], ['A']);
+  assert.equal(ui.get('giftRevision'), 0);
+  assert.deepEqual([...disk.values()], ['["A"]','["A"]']);
+  release();
+  await Promise.all(pending);
+  assert.deepEqual([...ui.get('usedCodes')], ['A','B','C']);
+  assert.equal(ui.get('giftRevision'), 2);
+  assert.deepEqual([...gifts.read(person)], ['A','B','C']);
+  assert.deepEqual([...disk.values()].map(value => JSON.parse(value)), [['A','B','C'],['A','B','C']]);
+  await Promise.all([codes.toggle('A'), codes.toggle('A')]);
+  assert.deepEqual([...codes.used()], ['A','B','C']);
+  await Promise.all([gifts.toggle(person, 'B'), gifts.toggle(person, 'B')]);
+  assert.deepEqual([...gifts.read(person)], ['A','B','C']);
+  await Promise.all([gifts.toggle(person, 'B'), gifts.toggle(person, 'C')]);
+  assert.deepEqual([...gifts.read(person)], ['A']);
+}
+for (const initial of ['["A"]', null]) {
+  for (const target of ['codes', 'gifts']) {
+    const { control, ui, memory, disk, AppSettingsStore: settings, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture(initial);
+    const key = target === 'codes' ? 'svCodes.v1' : 'svGift.v1.测试';
+    const expected = initial === null ? [] : ['A'];
+    let release;
+    control.barrier = new Promise(resolve => { release = resolve; });
+    const pending = target === 'codes' ? codes.toggle('B') : gifts.toggle(person, 'B');
+    await setImmediate();
+    assert.deepEqual(JSON.parse(memory.get(key)), expected.concat(['B']));
+    assert.equal(settings.has(key), initial !== null);
+    assert.deepEqual([...(target === 'codes' ? codes.used() : gifts.read(person))], expected);
+    control.fail = 'flush';
+    release();
+    await assert.rejects(pending);
+    assert.deepEqual([...(target === 'codes' ? codes.used() : gifts.read(person))], expected);
+    assert.equal(settings.has(key), initial !== null);
+    assert.deepEqual([...ui.get('usedCodes')], expected);
+    assert.equal(ui.get('giftRevision'), 0);
+    assert.deepEqual(memory, disk);
+  }
+}
+{
+  const { control, memory, disk, AppSettingsStore: settings, PlanetGiftStore: gifts } = fixture();
+  let releasePlain;
+  let flushCount = 0;
+  control.flushHook = async () => {
+    flushCount++;
+    if (flushCount === 1) {
+      await new Promise(resolve => { releasePlain = resolve; });
+      return;
+    }
+    throw Error('mark flush failed');
+  };
+  settings.setString('accentKey', 'rose');
+  settings.flushPending();
+  await setImmediate();
+  const markTask = gifts.toggle(person, 'B');
+  await setImmediate();
+  assert.equal(memory.get('svGift.v1.测试'), '["A"]');
+  releasePlain();
+  await assert.rejects(markTask);
+  assert.equal(disk.get('accentKey'), 'rose');
+  assert.equal(disk.get('svGift.v1.测试'), '["A"]');
+  assert.equal(memory.get('svGift.v1.测试'), '["A"]');
+}
+for (const initial of ['["A"]', null]) {
+  const { control, memory, disk, AppSettingsStore: settings, PlanetCodeStore: codes } = fixture(initial);
+  const expected = initial === null ? [] : ['A'];
+  control.flushHook = async () => {
+    if (initial === null) control.failDeleteKey = 'svCodes.v1';
+    else control.failPutKey = 'svCodes.v1';
+    throw Error('flush failed');
+  };
+  await assert.rejects(codes.toggle('B'));
+  assert.equal(memory.get('svCodes.v1'), JSON.stringify(expected.concat(['B'])));
+  assert.equal(settings.has('svCodes.v1'), initial !== null);
+  assert.deepEqual([...codes.used()], expected);
+  control.flushHook = null;
+  const flushesBefore = control.flushes;
+  settings.setString('accentKey', 'rose');
+  settings.flushPending();
+  await setImmediate();
+  assert.equal(control.flushes, flushesBefore);
+  assert.equal(disk.has('accentKey'), false);
+  assert.equal(disk.has('svCodes.v1'), initial !== null);
+  if (initial !== null) assert.equal(disk.get('svCodes.v1'), '["A"]');
+  await assert.rejects(codes.toggle('C'));
+  assert.deepEqual([...codes.used()], expected);
+  control.failPutKey = '';
+  control.failDeleteKey = '';
+  await codes.toggle('C');
+  assert.deepEqual([...codes.used()], expected.concat(['C']));
+  assert.deepEqual(JSON.parse(disk.get('svCodes.v1')), expected.concat(['C']));
+  assert.equal(disk.get('accentKey'), 'rose');
+  assert.deepEqual(memory, disk);
+}
+{
+  const { control, disk, AppSettingsStore: settings, PlanetCodeStore: codes } = fixture();
+  let release;
+  let step = 0;
+  control.flushHook = async () => {
+    step++;
+    if (step === 1) {
+      await new Promise(resolve => { release = resolve; });
+      throw Error('mark flush failed');
+    }
+  };
+  const markTask = codes.toggle('B');
+  await setImmediate();
+  settings.setString('accentKey', 'rose');
+  settings.flushPending();
+  release();
+  await assert.rejects(markTask);
+  await setImmediate();
+  assert.equal(disk.get('accentKey'), 'rose');
+  assert.equal(disk.get('svCodes.v1'), '["A"]');
+}
+{
+  const { control, disk, timers, AppSettingsStore: settings, PlanetCodeStore: codes } = fixture();
+  settings.setString('accentKey', 'rose');
+  assert.equal(timers.size, 1);
+  control.fail = 'read';
+  await assert.rejects(codes.toggle('B'));
+  assert.equal(timers.size, 1);
+  control.fail = '';
+  const timerCb = timers.values().next().value;
+  timers.clear();
+  timerCb();
+  await setImmediate();
+  assert.equal(disk.get('accentKey'), 'rose');
+}
+{
+  const { control, timers, AppSettingsStore: settings } = fixture();
+  control.fail = 'flush';
+  settings.setString('accentKey', 'rose');
+  settings.flushPending();
+  await setImmediate();
+  assert.equal(control.flushes, 1);
+  assert.equal(timers.size, 0);
+}
+console.log('标记持久化通过，覆盖普通/标记串行落盘、回滚失败隔离、待落盘恢复、独立在途重入读、损坏数据与并发连点');

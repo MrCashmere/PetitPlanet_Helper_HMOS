@@ -132,6 +132,8 @@ export class DockGlassController extends XComponentController {
       const pixels = new ArrayBuffer(width * height * 4);
       await map.readPixelsToBuffer(pixels);
       return { width: width, height: height, bgra: bgra, pixels: pixels };
+    } catch (_) {
+      return undefined;
     } finally {
       await map.release();
     }

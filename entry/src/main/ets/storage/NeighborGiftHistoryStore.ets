@@ -35,7 +35,11 @@ export class NeighborGiftHistoryStore {
       if (context === null) {
         throw new Error('存储不可用');
       }
-      NeighborGiftHistoryStore.prefs = preferences.getPreferencesSync(context, { name: STORE_NAME });
+      try {
+        NeighborGiftHistoryStore.prefs = preferences.getPreferencesSync(context, { name: STORE_NAME });
+      } catch (_) {
+        throw new Error('存储不可用');
+      }
     }
     return NeighborGiftHistoryStore.prefs;
   }
@@ -43,17 +47,19 @@ export class NeighborGiftHistoryStore {
   private static document(): NeighborGiftDocument {
     const prefs: preferences.Preferences = NeighborGiftHistoryStore.store();
     if (!NeighborGiftHistoryStore.loaded) {
-      let raw: string = '';
-      if (prefs.hasSync(HISTORY_KEY)) {
-        const saved: preferences.ValueType = prefs.getSync(HISTORY_KEY, '');
-        if (typeof saved !== 'string') {
-          throw new Error('数据格式无效');
-        }
-        raw = saved;
+      let hasKey: boolean = false;
+      let saved: preferences.ValueType = '';
+      try {
+        hasKey = prefs.hasSync(HISTORY_KEY);
+        if (hasKey) { saved = prefs.getSync(HISTORY_KEY, ''); }
+      } catch (_) {
+        throw new Error('存储不可用');
       }
+      if (typeof saved !== 'string') { throw new Error('数据格式无效'); }
+      const raw: string = saved;
       NeighborGiftHistoryStore.current = parseNeighborGiftDocument(raw);
       NeighborGiftHistoryStore.lastPersistedRaw = raw;
-      NeighborGiftHistoryStore.hadPersistedKey = prefs.hasSync(HISTORY_KEY);
+      NeighborGiftHistoryStore.hadPersistedKey = hasKey;
       NeighborGiftHistoryStore.loaded = true;
     }
     return NeighborGiftHistoryStore.current;

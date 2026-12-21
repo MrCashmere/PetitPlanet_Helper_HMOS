@@ -126,6 +126,7 @@ export struct PlanetRecipesPage {
   private pendingSearchRecipe: PlanetRecipe | null = null;
   private exactIngredient: string = '';
   private recipes: PlanetRecipe[] = [];
+  private searchDebounceTimer: number = -1;
   private listSource: ListDataSource<PlanetRecipe> = new ListDataSource<PlanetRecipe>();
   private listScroller: Scroller = new Scroller();
   private searchScroller: Scroller = new Scroller();
@@ -142,7 +143,29 @@ export struct PlanetRecipesPage {
   aboutToDisappear(): void {
     this.alive = false;
     this.pageVisible = false;
+    this.clearSearchDebounce();
     this.smartGrip.stop();
+  }
+
+  private clearSearchDebounce(): void {
+    if (this.searchDebounceTimer >= 0) {
+      clearTimeout(this.searchDebounceTimer);
+      this.searchDebounceTimer = -1;
+    }
+  }
+
+  private scheduleRefreshResults(immediate: boolean = false): void {
+    this.clearSearchDebounce();
+    if (immediate) {
+      this.refreshResults();
+      return;
+    }
+    this.searchDebounceTimer = setTimeout((): void => {
+      this.searchDebounceTimer = -1;
+      if (this.alive) {
+        this.refreshResults();
+      }
+    }, 120);
   }
 
   private async load(): Promise<void> {
@@ -203,12 +226,18 @@ export struct PlanetRecipesPage {
   }
 
   private closeSearch(): void {
+    if (this.searchDebounceTimer >= 0) {
+      this.scheduleRefreshResults(true);
+    }
     this.getUIContext().getFocusController().clearFocus();
     this.searchOpen = false;
   }
 
   private onSearchDisappeared(): void {
     this.searchOpen = false;
+    if (this.searchDebounceTimer >= 0) {
+      this.scheduleRefreshResults(true);
+    }
     this.listScroller.scrollToIndex(0);
     const recipe: PlanetRecipe | null = this.pendingSearchRecipe;
     this.pendingSearchRecipe = null;
@@ -242,6 +271,7 @@ export struct PlanetRecipesPage {
   }
 
   private refreshResults(): void {
+    this.clearSearchDebounce();
     const filter: PlanetRecipeFilter = {
       appliance: this.appliance, category: this.category, quality: this.quality, tier: this.tier,
       onlyWithEffect: this.onlyWithEffect, keyword: this.keyword, ingredientName: this.exactIngredient
@@ -291,11 +321,11 @@ export struct PlanetRecipesPage {
     this.refreshResults();
   }
 
-  private updateKeyword(value: string): void {
+  private updateKeyword(value: string, immediate: boolean = false): void {
     if (this.keyword !== value) {
       this.keyword = value;
       this.exactIngredient = '';
-      this.refreshResults();
+      this.scheduleRefreshResults(immediate || !this.searchOpen || value.trim().length === 0);
     }
   }
 
@@ -331,7 +361,7 @@ export struct PlanetRecipesPage {
 
   private openDetail(recipe: PlanetRecipe): void {
     if (this.searchOpen) {
-
+      if (this.searchDebounceTimer >= 0) { return; }
       this.pendingSearchRecipe = recipe;
       this.closeSearch();
       return;
@@ -602,7 +632,7 @@ export struct PlanetRecipesPage {
               SelectChip({
                 label: this.keyword.trim(), selected: true, materialEnabled: false,
                 chipHeight: 30, fontSize: 13, minWidth: 0,
-                onSelect: (): void => this.updateKeyword('')
+                onSelect: (): void => this.updateKeyword('', true)
               })
             }
             if (this.catalog) {
@@ -1042,7 +1072,7 @@ export struct PlanetRecipesPage {
             label: word, selected: false, materialEnabled: false,
             chipHeight: 30, fontSize: 13, minWidth: 0,
             onSelect: (): void => {
-              this.updateKeyword(word);
+              this.updateKeyword(word, true);
               this.getUIContext().getFocusController().clearFocus();
             }
           })
@@ -1103,7 +1133,10 @@ export struct PlanetRecipesPage {
       onClose: (): void => this.closeSearch(),
       onLeadingAction: (): void => this.clearFilters(),
       onKeywordChange: (value: string): void => this.updateKeyword(value),
-      onSubmit: (): void => this.getUIContext().getFocusController().clearFocus(),
+      onSubmit: (): void => {
+        this.scheduleRefreshResults(true);
+        this.getUIContext().getFocusController().clearFocus();
+      },
       body: (): void => { this.searchResults() }
     })
   }

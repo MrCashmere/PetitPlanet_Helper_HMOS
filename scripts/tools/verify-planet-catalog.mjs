@@ -150,6 +150,16 @@ assert.ok(relatedCatalog(rows, gatherByName.get('石英').catalogItem, false, fa
 const furn = (filter = {}) => select({ group: '家具', ...filter });
 const furniture = furn();
 const furnitureExpanded = furn({ expanded: true });
+for (const expanded of [false, true]) {
+  const all = furn({ expanded });
+  for (const keyword of ['可制作', '不可制作']) {
+    const expected = all.filter(row => Boolean(row.catalogItem.recipe?.length) === (keyword === '可制作'));
+    assert.deepEqual(select({ group: 'all', expanded, keyword: ' ' + keyword + ' ' }).map(row => row.id),
+      expected.map(row => row.id), keyword + '须按配方判定，且仅返回家具');
+    assert.deepEqual(furn({ expanded, keyword, setsOnly: true }).map(row => row.id),
+      expected.filter(row => row.catalogItem.sets.length).map(row => row.id));
+  }
+}
 assert.equal(furniture.length, 996);
 assert.equal(furnitureExpanded.length, 1030);
 assert.equal(furniture.filter(row => row.catalogItem.scope === '扩展').length, 0);
@@ -242,4 +252,4 @@ const ginkgoWood = select({ group: '杂物', keyword: '银杏木' })[0].catalogI
 assert.equal(ginkgoWood.quality, '蓝品');
 assert.equal(ginkgoWood.sellPrice, 5);
 assert.ok(ginkgoWood.obtainSource && ginkgoWood.description);
-console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，采集条目 ${gathered.length} 条，家具 ${furniture.length} 条（可制作 ${craftable.length} 条）`);
+console.log(`图鉴验证通过，共 ${rows.length} 条，种植产物 ${plants.length} 条，采集条目 ${gathered.length} 条，家具 ${furniture.length} 条（可制作 ${furn({ keyword: '可制作' }).length} 条）`);

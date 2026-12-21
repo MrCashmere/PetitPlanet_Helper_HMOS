@@ -191,15 +191,17 @@ export struct AboutCelestialCanvas {
   }
 
   private async copyVersion(): Promise<void> {
+    let message: string = '已复制版本信息';
     try {
       await pasteboard.getSystemPasteboard().setData(pasteboard.createData(pasteboard.MIMETYPE_TEXT_PLAIN, this.version));
-      if (this.active) {
-        this.copies++;
-        this.getUIContext().getPromptAction().showToast({ message: '已复制版本信息' });
-      }
+      if (this.active) { this.copies++; }
     } catch (_) {
-      if (this.active) { this.getUIContext().getPromptAction().showToast({ message: '复制失败，请重试' }); }
+      message = '复制失败，请重试';
     }
+    if (!this.active) { return; }
+    try {
+      this.getUIContext().getPromptAction().showToast({ message: message });
+    } catch (_) {}
   }
 
   build() {

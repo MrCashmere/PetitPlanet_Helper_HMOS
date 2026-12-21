@@ -1,16 +1,53 @@
+type ClockListener = (dt: number) => void;
+
+class ValleyCanvasClock {
+  private listeners: Set<ClockListener> = new Set<ClockListener>();
+  private timer: number = -1;
+  private last: number = 0;
+
+  subscribe(listener: ClockListener): void {
+    this.listeners.add(listener);
+    if (this.timer < 0) {
+      this.last = Date.now();
+      this.timer = setInterval((): void => {
+        const now: number = Date.now();
+        const dt: number = Math.min(80, Math.max(0, now - this.last)) / 1000;
+        this.last = now;
+        for (const callback of this.listeners) {
+          callback(dt);
+        }
+      }, 33);
+    }
+  }
+
+  unsubscribe(listener: ClockListener): void {
+    this.listeners.delete(listener);
+    if (this.listeners.size === 0 && this.timer >= 0) {
+      clearInterval(this.timer);
+      this.timer = -1;
+    }
+  }
+}
+
+const canvasClock: ValleyCanvasClock = new ValleyCanvasClock();
+
 @Component
 export struct ValleyCanvas {
   @Prop @Watch('sync') active: boolean = true;
   @Prop @Watch('paint') revision: string = '';
-  @Prop @Watch('paint') parallax: number = 0;
+  @Prop parallax: number = 0;
   @StorageProp('appForeground') @Watch('sync') foreground: boolean = false;
   draw: (ctx: CanvasRenderingContext2D, time: number, offset: number) => void = () => {};
   private ctx = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   private visible: boolean = false;
   private ready: boolean = false;
-  private timer: number = -1;
+  private subscribed: boolean = false;
   private elapsed: number = 0;
-  private last: number = 0;
+  private readonly onTick: ClockListener = (dt: number): void => {
+    if (!this.subscribed || !this.ready) { return; }
+    this.elapsed += dt;
+    this.paint();
+  };
 
   private paint(): void {
     if (!this.ready) { return; }
@@ -21,24 +58,22 @@ export struct ValleyCanvas {
   }
   private sync(): void {
     if (this.ready && this.visible && this.active && this.foreground) {
-      if (this.timer >= 0) { return; }
-      this.last = Date.now();
-      this.paint();
-      this.timer = setInterval(() => {
-        const now = Date.now();
-        this.elapsed += Math.min(80, now - this.last) / 1000;
-        this.last = now;
-        this.paint();
-      }, 33);
-    } else if (this.timer >= 0) {
-      clearInterval(this.timer);
-      this.timer = -1;
+      if (this.subscribed) { return; }
+      this.subscribed = true;
+      canvasClock.subscribe(this.onTick);
+    } else if (this.subscribed) {
+      this.subscribed = false;
+      canvasClock.unsubscribe(this.onTick);
     }
   }
   aboutToDisappear(): void { this.ready = false; this.sync(); }
   build() {
     Canvas(this.ctx).width('100%').height('100%')
-      .onReady(() => { this.ready = true; this.paint(); this.sync(); })
+      .onReady(() => {
+        this.ready = true;
+        this.paint();
+        this.sync();
+      })
       .onVisibleAreaChange([0], (visible: boolean) => { this.visible = visible; this.sync(); })
   }
 }

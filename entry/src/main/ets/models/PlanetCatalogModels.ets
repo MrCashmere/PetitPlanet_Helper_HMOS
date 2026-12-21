@@ -78,6 +78,14 @@ export interface CatalogFilter {
   keyword: string;
   tag: string;
 }
+export function catalogMatchesKeyword(row: PlanetRecipe, word: string): boolean {
+  if (word === '可制作' || word === '不可制作') {
+    const item = row.catalogItem;
+    return item?.group === '家具' && ((item.recipe?.length ?? 0) > 0) === (word === '可制作');
+  }
+  return !word || (row.searchText ?? '').includes(word);
+}
+
 export function filterCatalog(rows: PlanetRecipe[], filter: CatalogFilter): PlanetRecipe[] {
   const word = filter.keyword.trim().toLowerCase();
   return rows.filter(row => {
@@ -85,7 +93,7 @@ export function filterCatalog(rows: PlanetRecipe[], filter: CatalogFilter): Plan
     return item !== undefined && (filter.expanded || item.scope === '公测') &&
       (filter.group === 'all' || item.group === filter.group) && (filter.category === 'all' || item.category === filter.category) &&
       (filter.quality === '全部品质' || item.quality === filter.quality) && (!filter.setsOnly || item.sets.length > 0) &&
-      (!filter.tag || item.tags.includes(filter.tag)) && (!word || (row.searchText ?? '').includes(word));
+      (!filter.tag || item.tags.includes(filter.tag)) && catalogMatchesKeyword(row, word);
   });
 }
 

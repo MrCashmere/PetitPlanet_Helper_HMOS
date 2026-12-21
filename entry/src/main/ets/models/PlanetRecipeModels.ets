@@ -26,6 +26,7 @@ export interface PlanetRecipe {
   group?: string;
   catalogItem?: PlanetCatalogItem;
   searchText?: string;
+  ingredientKeys?: string[];
   id: string;
   name: string;
   aliases: string[];
@@ -164,6 +165,7 @@ export function parsePlanetRecipesJson(raw: string): PlanetRecipeDataset {
       neighbor: textValue(item.neighbor),
       ingredients: normalizeIngredients(item.ingredients)
     };
+    recipe.ingredientKeys = collectIngredientKeys(recipe.ingredients);
     recipe.searchText = recipeSearchText(recipe);
     recipes.push(recipe);
   }
@@ -178,9 +180,22 @@ function ingredientKey(name: string): string {
   return normalizedSearch(name).replace(/(水果|海鲜|鲜花|谷物|蔬菜|鱼|虾|蟹)类/g, '$1').replace(/牛奶/g, '奶');
 }
 
-function hasIngredient(recipe: PlanetRecipe, key: string): boolean {
-  return recipe.ingredients.some((item: PlanetRecipeIngredient): boolean =>
-    item.name.split('/').some((name: string): boolean => ingredientKey(name) === key));
+function collectIngredientKeys(ingredients: PlanetRecipeIngredient[]): string[] {
+  const keys: string[] = [];
+  for (const item of ingredients) {
+    for (const name of item.name.split('/')) {
+      const key: string = ingredientKey(name);
+      if (key.length > 0 && !keys.includes(key)) {
+        keys.push(key);
+      }
+    }
+  }
+  return keys;
+}
+
+function hasIngredientKey(recipe: PlanetRecipe, key: string): boolean {
+  const keys: string[] = recipe.ingredientKeys ?? collectIngredientKeys(recipe.ingredients);
+  return keys.includes(key);
 }
 
 function recipeSearchText(recipe: PlanetRecipe): string {
@@ -203,15 +218,23 @@ function recipeSearchText(recipe: PlanetRecipe): string {
   return normalizedSearch(fields.concat(recipe.aliases, recipe.tags).join(' '));
 }
 
-function matchesKeywords(recipe: PlanetRecipe, words: string[]): boolean {
+function matchesKeywords(recipe: PlanetRecipe, words: string[], wordKeys: string[]): boolean {
+  if (words.length === 0) {
+    return true;
+  }
   const searchable: string = recipe.searchText ?? recipeSearchText(recipe);
-  return words.every((word: string): boolean =>
-    searchable.includes(word) || hasIngredient(recipe, ingredientKey(word)));
+  for (let i: number = 0; i < words.length; i++) {
+    if (!searchable.includes(words[i]) && !hasIngredientKey(recipe, wordKeys[i])) {
+      return false;
+    }
+  }
+  return true;
 }
 
 export function filterPlanetRecipes(recipes: PlanetRecipe[], filter: PlanetRecipeFilter): PlanetRecipe[] {
   const keyword: string = normalizedSearch(filter.keyword);
   const words: string[] = keyword.length > 0 ? keyword.split(/\s+/) : [];
+  const wordKeys: string[] = words.map((word: string): string => ingredientKey(word));
   const ingredientName: string = ingredientKey(filter.ingredientName ?? '');
   return recipes.filter((recipe: PlanetRecipe): boolean =>
     (filter.appliance === 'all' || recipe.appliance === filter.appliance) &&
@@ -221,8 +244,8 @@ export function filterPlanetRecipes(recipes: PlanetRecipe[], filter: PlanetRecip
     (filter.tier === 'all' || recipe.tier === filter.tier ||
       (filter.tier === '生日限定' && recipe.tags.includes('生日限定'))) &&
     (!filter.onlyWithEffect || recipe.effect.length > 0) &&
-    (ingredientName.length === 0 || hasIngredient(recipe, ingredientName)) &&
-    matchesKeywords(recipe, words));
+    (ingredientName.length === 0 || hasIngredientKey(recipe, ingredientName)) &&
+    matchesKeywords(recipe, words, wordKeys));
 }
 
 export function collectRecipeCategories(recipes: PlanetRecipe[], appliance: string): string[] {
@@ -281,7 +304,7 @@ export function findRelatedRecipesByIngredient(recipes: PlanetRecipe[], ingredie
   }
   const related: PlanetRecipe[] = [];
   for (const recipe of recipes) {
-    if (recipe.id !== excludeId && keys.some((key: string): boolean => hasIngredient(recipe, key))) {
+    if (recipe.id !== excludeId && keys.some((key: string): boolean => hasIngredientKey(recipe, key))) {
       related.push(recipe);
       if (related.length === limit) {
         break;

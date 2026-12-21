@@ -1,7 +1,13 @@
 import { common } from '@kit.AbilityKit';
-import { util } from '@kit.ArkTS';
+import { taskpool, util } from '@kit.ArkTS';
 import { PlanetRecipeDataset, parsePlanetRecipesJson } from '../models/PlanetRecipeModels';
 import { getAppContext } from '../storage/AppContextHolder';
+
+@Concurrent
+function decodeAndParseRecipes(bytes: Uint8Array): PlanetRecipeDataset {
+  const raw: string = util.TextDecoder.create('utf-8').decodeToString(bytes);
+  return parsePlanetRecipesJson(raw);
+}
 
 export class PlanetRecipeRepository {
   private static cached: PlanetRecipeDataset | null = null;
@@ -25,13 +31,16 @@ export class PlanetRecipeRepository {
   }
 
   private static async read(context: common.Context): Promise<PlanetRecipeDataset> {
-    const bytes: Uint8Array = await context.resourceManager.getRawFileContent('data/planet-recipes.json');
-    const raw: string = util.TextDecoder.create('utf-8').decodeToString(bytes);
-    const dataset: PlanetRecipeDataset = parsePlanetRecipesJson(raw);
-    if (dataset.version.length === 0 || dataset.recipes.length === 0) {
-      throw new Error('Invalid planet recipe resource');
+    try {
+      const bytes: Uint8Array = await context.resourceManager.getRawFileContent('data/planet-recipes.json');
+      const dataset: PlanetRecipeDataset = await taskpool.execute(decodeAndParseRecipes, bytes) as PlanetRecipeDataset;
+      if (dataset.version.length === 0 || dataset.recipes.length === 0) {
+        throw new Error('Invalid planet recipe resource');
+      }
+      PlanetRecipeRepository.cached = dataset;
+      return dataset;
+    } catch (error) {
+      throw new Error('Planet recipe load failed: ' + (error as Error).message);
     }
-    PlanetRecipeRepository.cached = dataset;
-    return dataset;
   }
 }
