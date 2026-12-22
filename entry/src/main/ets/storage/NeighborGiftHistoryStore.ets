@@ -92,11 +92,8 @@ export class NeighborGiftHistoryStore {
       }
       throw new Error('写入失败');
     }
-    NeighborGiftHistoryStore.current = {
-      schemaVersion: 1,
-      records: next.records.map((record: NeighborGiftRecord): NeighborGiftRecord =>
-        cloneNeighborGiftRecord(record))
-    };
+    // next 由队列内部创建，所有对外返回值均已复制。复用未修改的记录，避免整份历史重复克隆。
+    NeighborGiftHistoryStore.current = next;
     NeighborGiftHistoryStore.lastPersistedRaw = encoded;
     NeighborGiftHistoryStore.hadPersistedKey = true;
     const revision: number = AppStorage.get<number>('neighborGiftRevision') ?? 0;

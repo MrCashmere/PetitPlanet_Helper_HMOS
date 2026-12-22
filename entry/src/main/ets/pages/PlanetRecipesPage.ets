@@ -115,6 +115,7 @@ export struct PlanetRecipesPage {
   @State private searchOpen: boolean = false;
   @State private searchButtonOnRight: boolean = true;
   @State private detailOpen: boolean = false;
+  @StorageProp('settingsRevision') @Watch('reloadMaterial') settingsRevision: number = 0;
   @State private detailMaterialThickness: SheetMaterialThickness = DEFAULT_RECIPE_MATERIAL;
   @State private detailMaterialMenuOpen: boolean = false;
   @State private selectedRecipe: PlanetRecipe | null = null;
@@ -136,7 +137,7 @@ export struct PlanetRecipesPage {
     this.alive = true;
     this.appliance = recipeApplianceTab(this.param?.focusAppliance ?? '');
     this.keyword = this.param?.keyword ?? '';
-    this.detailMaterialThickness = loadRecipeMaterialThickness();
+    this.reloadMaterial();
     this.load();
   }
 
@@ -818,19 +819,32 @@ export struct PlanetRecipesPage {
     .width('100%')
   }
 
+  private reloadMaterial(): void {
+    if (this.alive) { this.detailMaterialThickness = loadRecipeMaterialThickness(); }
+  }
+
+  private async saveMaterial(thickness: SheetMaterialThickness): Promise<void> {
+    this.detailMaterialMenuOpen = false;
+    try {
+      await AppSettingsStore.saveNumber(RECIPE_MATERIAL_KEY, thickness);
+      if (this.alive) { this.detailMaterialThickness = thickness; }
+    } catch (_) {
+      if (!this.alive) { return; }
+      try {
+        this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      } catch (_) {
+        Logger.warn('详情材质设置保存失败');
+      }
+    }
+  }
+
   private detailMaterialOptions(selected: SheetMaterialThickness): MenuElement[] {
     return RECIPE_MATERIAL_OPTIONS.map((option: RecipeMaterialOption): MenuElement => {
       return {
         value: option.label,
         symbolIcon: option.thickness === selected ? new SymbolGlyphModifier($r('sys.symbol.checkmark')) : undefined,
         action: (): void => {
-          this.detailMaterialThickness = option.thickness;
-          this.detailMaterialMenuOpen = false;
-          try {
-            AppSettingsStore.setNumber(RECIPE_MATERIAL_KEY, option.thickness);
-          } catch (error) {
-            Logger.warn(`Planet recipe material preference write failed: ${error}`);
-          }
+          this.saveMaterial(option.thickness);
         }
       };
     });

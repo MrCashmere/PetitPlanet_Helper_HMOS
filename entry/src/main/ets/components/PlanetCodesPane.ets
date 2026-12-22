@@ -64,9 +64,10 @@ export struct PlanetCodesPane {
        (this.filter === '长期有效' && row.expiry === '长期有效') ||
        (this.filter === '限时礼包' && row.expiry !== '长期有效')));
   }
-  private unused(): string[] {
+  private unused(forExport: boolean = true): string[] {
     if (!this.marksReady) { return []; }
-    return this.rows().filter(row => !this.used.includes(row.code)).map(row => row.code);
+    return this.rows().filter(row => !this.used.includes(row.code) &&
+      (!forExport || !PlanetCodeStore.marking(row.code))).map(row => row.code);
   }
   private async copy(text: string, key: string): Promise<void> {
     if (!text.length) { return; }
@@ -155,7 +156,7 @@ export struct PlanetCodesPane {
               }
               Blank()
               Button(this.copied==='batch'?'已复制':'复制未用',{buttonStyle:ButtonStyleMode.TEXTUAL})
-                .enabled(!this.marksReady || this.unused().length > 0).onClick(() => {
+                .enabled(!this.marksReady || this.unused(false).length > 0).onClick(() => {
                   if (!this.marksReady) { this.refreshMarks(); return; }
                   this.copy(this.unused().join('\n'), 'batch');
                 })

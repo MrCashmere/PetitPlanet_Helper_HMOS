@@ -271,7 +271,8 @@ if (hasAndroid) {
 
   check(/stringPreferencesKey\("neighbor_gift_history_v1"\)/.test(aStoreCode), 'Android 独立历史键');
   check(/dataStore\.edit\s*\{/.test(aStoreCode), 'Android 历史写入走 DataStore 原子 edit');
-  check(/parseNeighborGiftDocument\(preferences\[historyKey\]\)/.test(aStoreCode),
+  check(/documentFor\(preferences\[historyKey\]\)/.test(aStoreCode) &&
+    aStoreCode.includes('it.raw == raw') && aStoreCode.includes('parseNeighborGiftDocument(raw)'),
     'Android 写入事务内读取最新记录');
   check(!/\b(?:toggleGift|setGiftMarked)\b|\bValleyStore\b|neighbor_gifts_/.test(aStoreCode),
     'Android 历史存储不调用旧标记写入');

@@ -226,11 +226,7 @@ export function parseNeighborGiftDocument(raw: string): NeighborGiftDocument {
 }
 
 export function encodeNeighborGiftDocument(document: NeighborGiftDocument): string {
-  const records: NeighborGiftRecord[] = [];
-  for (const record of document.records) {
-    records.push(cloneNeighborGiftRecord(record));
-  }
-  return JSON.stringify({ schemaVersion: 1, records: records });
+  return JSON.stringify({ schemaVersion: 1, records: document.records });
 }
 
 export function compareNeighborGiftRecords(left: NeighborGiftRecord, right: NeighborGiftRecord): number {

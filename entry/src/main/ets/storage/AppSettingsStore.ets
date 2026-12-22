@@ -372,6 +372,44 @@ export class AppSettingsStore {
     return run;
   }
 
+  // 调用者已进入 commitQueue。更新数值和主题共用相同的在途读隔离及失败回滚。
+  private static async commitFields(store: preferences.Preferences, keys: string[],
+    before: Array<preferences.ValueType | null>, values: preferences.ValueType[]): Promise<void> {
+    try {
+      for (let i = 0; i < keys.length; i++) {
+        if (before[i] === values[i]) { continue; }
+        AppSettingsStore.inFlightBaseline.set(keys[i], before[i]);
+        store.putSync(keys[i], values[i]);
+      }
+      await store.flush();
+    } catch (_) {
+      for (const key of keys) {
+        if (AppSettingsStore.inFlightBaseline.has(key)) {
+          AppSettingsStore.rollbackPending.set(key, AppSettingsStore.getBaseline(key));
+        }
+      }
+      AppSettingsStore.reconcileRollbacks(store);
+      throw new Error('设置保存失败');
+    } finally {
+      for (const key of keys) { AppSettingsStore.inFlightBaseline.delete(key); }
+    }
+    for (const key of keys) { AppSettingsStore.failedReads.delete(key); }
+  }
+
+  static saveNumber(key: string, value: number): Promise<void> {
+    const run = AppSettingsStore.commitQueue.then(async (): Promise<void> => {
+      const store = AppSettingsStore.store(true);
+      if (store === null || !AppSettingsStore.reconcileRollbacks(store)) {
+        throw new Error('设置存储暂不可用');
+      }
+      const previous = store.hasSync(key) ? store.getSync(key, value) : null;
+      if (previous !== null && typeof previous !== 'number') { throw new Error('设置类型无效'); }
+      await AppSettingsStore.commitFields(store, [key], [previous], [value]);
+    });
+    AppSettingsStore.commitQueue = run.then((): void => {}, (): void => {});
+    return run;
+  }
+
   // 同一个提交队列内重读并更新三项。落盘前读者只看到旧值，失败时阻止其他 flush 带出半次更新。
   static updateAccent(change: string | ((current: AccentSettings) => AccentSettings)): Promise<AccentSettings> {
     const run = AppSettingsStore.commitQueue.then(async (): Promise<AccentSettings> => {
@@ -396,25 +434,7 @@ export class AppSettingsStore {
         list: AppSettingsStore.parseStrictStringArray(before[2] ?? '[]')
       });
       const values: string[] = [next.key, next.custom, JSON.stringify(next.list)];
-      try {
-        for (let i = 0; i < keys.length; i++) {
-          if (before[i] === values[i]) { continue; }
-          AppSettingsStore.inFlightBaseline.set(keys[i], before[i]);
-          store.putSync(keys[i], values[i]);
-        }
-        await store.flush();
-      } catch (_) {
-        for (const key of keys) {
-          if (AppSettingsStore.inFlightBaseline.has(key)) {
-            AppSettingsStore.rollbackPending.set(key, AppSettingsStore.getBaseline(key));
-          }
-        }
-        AppSettingsStore.reconcileRollbacks(store);
-        throw new Error('主题设置保存失败');
-      } finally {
-        for (const key of keys) { AppSettingsStore.inFlightBaseline.delete(key); }
-      }
-      for (const key of keys) { AppSettingsStore.failedReads.delete(key); }
+      await AppSettingsStore.commitFields(store, keys, before, values);
       if (typeof change !== 'string') {
         AppSettingsStore.lastKnownGoodArrays.set('accentCustomList', next.list.slice());
       }

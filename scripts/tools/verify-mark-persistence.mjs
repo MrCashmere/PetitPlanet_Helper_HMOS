@@ -325,7 +325,44 @@ console.log('标记持久化通过，覆盖普通/标记串行落盘、回滚失
   assert.equal(disk.get('accentKey'), 'peach');
   assert.deepEqual(memory, disk);
 }
-console.log('主题设置事务与失败重试通过');
+{
+  const { control, memory, disk, AppSettingsStore } = fixture(null);
+  const key = 'planetRecipeMaterialThickness';
+  memory.set(key, 2);
+  disk.set(key, 2);
+  let errors = 0;
+  const src = readFileSync(new URL('../../entry/src/main/ets/pages/PlanetRecipesPage.ets', import.meta.url), 'utf8');
+  const methods = src.slice(src.indexOf('  private reloadMaterial('), src.indexOf('  private detailMaterialOptions('));
+  const page = runInNewContext(stripTypeScriptTypes('class Page {\n' + methods + '}\nnew Page()'), {
+    AppSettingsStore, RECIPE_MATERIAL_KEY: key, loadRecipeMaterialThickness: () => AppSettingsStore.getNumber(key, 3)
+  });
+  page.getUIContext = () => ({ getPromptAction: () => ({ showToast() { errors++; } }) });
+  page.alive = true;
+  page.reloadMaterial();
+  for (const failure of ['read', 'put', 'flush']) {
+    control.fail = failure;
+    await page.saveMaterial(1);
+    assert.equal(page.detailMaterialThickness, 2);
+    assert.equal(disk.get(key), 2);
+    assert.deepEqual(memory, disk);
+  }
+  control.fail = 'read';
+  page.reloadMaterial();
+  assert.equal(page.detailMaterialThickness, 3);
+  control.fail = '';
+  let release;
+  control.barrier = new Promise(resolve => { release = resolve; });
+  const save = page.saveMaterial(1);
+  await setImmediate();
+  assert.equal(page.detailMaterialThickness, 3);
+  assert.equal(AppSettingsStore.getNumber(key, 3), 2);
+  release();
+  await save;
+  assert.equal(page.detailMaterialThickness, 1);
+  assert.equal(disk.get(key), 1);
+  assert.equal(errors, 3);
+}
+console.log('主题色和详情材质事务与失败重试通过');
 
 {
   const { control, timers, PlanetCodeStore: codes } = fixture('["A"]', 1);
@@ -396,6 +433,19 @@ for (const failures of [1, 3, 6]) {
   await setImmediate();
   assert.equal(disk.get('svCodes.v1'), '["A","B"]');
   assert.equal(disk.get('svGift.v1.测试'), '["A","B"]');
+  let release;
+  control.barrier = new Promise(resolve => { release = resolve; });
+  control.fail = 'flush';
+  codes.toggleUsed('C');
+  codes.toggleUsed('C');
+  assert.deepEqual([...codes.unused()], [], '在途手动标记不能复制');
+  await setImmediate();
+  assert.deepEqual([...codes.unused()], []);
+  release();
+  await setImmediate();
+  assert.deepEqual([...codes.unused()], ['C'], '写入失败放回可复制列表');
+  control.fail = '';
+  control.barrier = null;
   codes.toggleUsed('A');
   card.toggleItem('A');
   await setImmediate();

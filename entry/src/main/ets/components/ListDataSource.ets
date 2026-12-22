@@ -48,7 +48,11 @@ export class ListDataSource<T> implements IDataSource {
     if (!Number.isInteger(index) || index < 0 || index > this.items.length || items.length === 0) {
       return;
     }
-    this.items = this.items.slice(0, index).concat(items, this.items.slice(index));
+    if (items.length === 1) {
+      this.items.splice(index, 0, items[0]);
+    } else {
+      this.items = this.items.slice(0, index).concat(items, this.items.slice(index));
+    }
     this.notify([{ type: DataOperationType.ADD, index: index, count: items.length }]);
   }
 

@@ -28,7 +28,7 @@ import {
   neighborGiftDraftError,
   normalizeGiftSearch,
   shiftGiftDateKey,
-  sortNeighborGiftRecords,
+  compareNeighborGiftRecords,
   todayGiftDateKey
 } from '../models/NeighborGiftModels';
 import { PlanetNeighbor, PLANET_NEIGHBORS } from '../models/PlanetNeighbors';
@@ -1547,22 +1547,57 @@ struct PlanetNeighborsPage {
   }
 
   private upsertLocal(record: NeighborGiftRecord): void {
-    const existing: NeighborGiftRecord[] = this.historyByNeighbor.get(record.neighborId) ?? [];
-    const rows: NeighborGiftRecord[] = [];
-    let replaced: boolean = false;
-    for (const item of existing) {
-      if (item.id === record.id) {
-        rows.push(record);
-        replaced = true;
-      } else {
-        rows.push(item);
+    const records: NeighborGiftRecord[] = this.historyByNeighbor.get(record.neighborId) ?? [];
+    const old = records.findIndex((item: NeighborGiftRecord): boolean => item.id === record.id);
+    if (old >= 0 && compareNeighborGiftRecords(records[old], record) === 0) {
+      records[old] = record;
+      const index = this.headerIndex(record.neighborId);
+      if (index >= 0 && this.rowSource.getData(index).hasConnectedRecords) {
+        const updatedRow = this.giftRow(this.rowSource.getData(index).person, records, old);
+        this.rowSource.replaceAt(index + 1 + old, updatedRow, updatedRow.key);
+      }
+      return;
+    }
+    if (old >= 0) { records.splice(old, 1); }
+    // 历史分组已按日期、创建时间、ID 排序。修改日期、补记和撤销只需要定位一条。
+    let low = 0;
+    let high = records.length;
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2);
+      if (compareNeighborGiftRecords(records[mid], record) < 0) { low = mid + 1; }
+      else { high = mid; }
+    }
+    records.splice(low, 0, record);
+    this.historyByNeighbor.set(record.neighborId, records);
+
+    const header = this.headerIndex(record.neighborId);
+    if (header < 0) { return; }
+    const person = this.rowSource.getData(header).person;
+    const updated = this.neighborRow(person, records.length);
+    if (old < 0) { this.rowSource.replaceAt(header, updated, updated.key); }
+    if (!updated.hasConnectedRecords) { return; }
+    const start = header + 1;
+    const row = this.giftRow(person, records, low);
+    if (old < 0) {
+      this.rowSource.insertAt(start + low, [row]);
+    } else {
+      if (old !== low) { this.rowSource.move(start + old, start + low); }
+      this.rowSource.replaceAt(start + low, row, row.key);
+    }
+    // 移动或插入改变首尾圆角时，补刷失去或获得边界位置的旧行。
+    if (old !== low && records.length > 1) {
+      const last = records.length - 1;
+      if (old === 0 || low === 0) {
+        const index = low === 0 ? 1 : 0;
+        const edge = this.giftRow(person, records, index);
+        this.rowSource.replaceAt(start + index, edge, edge.key);
+      }
+      if (old === last || low === last) {
+        const index = low === last ? last - 1 : last;
+        const edge = this.giftRow(person, records, index);
+        this.rowSource.replaceAt(start + index, edge, edge.key);
       }
     }
-    if (!replaced) {
-      rows.push(record);
-    }
-    this.historyByNeighbor.set(record.neighborId, sortNeighborGiftRecords(rows));
-    this.rebuildRows();
   }
 
   private removeLocal(id: string, neighborId: string): void {

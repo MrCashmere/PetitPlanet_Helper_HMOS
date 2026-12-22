@@ -65,6 +65,7 @@ struct HomePage {
   private recipesLoading: boolean = false;
   private catalogLoading: boolean = false;
   private catalogRows: PlanetRecipe[] = [];
+  private duplicateNames: Set<string> = new Set<string>();
   private hitSource: ListDataSource<Hit> = new ListDataSource<Hit>();
   @State hitCount: number = 0;
   @State catalogGroups: number = 0;
@@ -130,6 +131,12 @@ struct HomePage {
     PlanetCatalogRepository.load().then((data) => {
       if (!this.alive) { return; }
       this.catalogRows = data.recipes;
+      const names = new Set<string>();
+      this.duplicateNames = new Set<string>();
+      for (const row of data.recipes) {
+        if (names.has(row.name)) { this.duplicateNames.add(row.name); }
+        names.add(row.name);
+      }
       const live = data.recipes.filter(row => row.catalogItem?.scope === '公测');
       this.catalogCount = live.length;
       this.catalogGroups = new Set(live.map(row => row.group)).size;
@@ -180,7 +187,11 @@ struct HomePage {
     }
     if (this.domain==='全部' || this.domain==='图鉴') {
       for (const row of this.catalogRows) {
-        if (catalogMatchesKeyword(row, q)) { results.push({kind:4,name:row.name,key:row.id,detail:row.group}); }
+        if (catalogMatchesKeyword(row, q)) {
+          const scope = row.catalogItem?.scope ?? '';
+          const detail = this.duplicateNames.has(row.name) && scope ? row.group + ' · ' + scope : row.group;
+          results.push({kind:4,name:row.name,key:row.id,detail:detail});
+        }
       }
     }
     if (this.domain==='全部' || this.domain==='花卉') {

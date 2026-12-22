@@ -21,7 +21,7 @@ function evaluate(text, context) {
 
 const gifts = source('pages/PlanetNeighborsPage');
 const models = stripTypeScriptTypes(source('models/NeighborGiftModels'));
-const { sortNeighborGiftRecords } = await import('data:text/javascript;base64,' + Buffer.from(models).toString('base64'));
+const { compareNeighborGiftRecords } = await import('data:text/javascript;base64,' + Buffer.from(models).toString('base64'));
 const pending = [];
 const store = {
   create: () => new Promise((resolve, reject) => pending.push({ resolve, reject }))
@@ -31,11 +31,11 @@ const page = evaluate(
   'class Page {\n' +
   block(gifts, '  private isNeighborExpanded(', '  private async refreshHistory(') +
   block(gifts, '  private openEditor(', '  private showToast(') +
-  '}\nnew Page()', { NeighborGiftHistoryStore: store, sortNeighborGiftRecords, Haptic: { light() {} } });
+  '}\nnew Page()', { NeighborGiftHistoryStore: store, compareNeighborGiftRecords, Haptic: { light() {} } });
 const person = { id: 'A' };
 const other = { id: 'B' };
 const rowSource = evaluate(source('components/ListDataSource').replace('export class', 'class') +
-  '\nnew ListDataSource()', { DataOperationType: { RELOAD: 'reload', CHANGE: 'change', DELETE: 'delete' } });
+  '\nnew ListDataSource()', { DataOperationType: { RELOAD: 'reload', CHANGE: 'change', DELETE: 'delete', ADD: 'add', MOVE: 'move' } });
 let rows;
 const operations = [];
 rowSource.registerDataChangeListener({ onDatasetChange(changes) {
@@ -71,8 +71,32 @@ assert.equal(rows[499], middle);
 assert.equal(rows[0].historyCount, 999);
 assert.equal(rows[1].record.id, '1');
 assert.ok(rows[1].firstRecord && !rows[1].lastRecord);
+operations.length = 0;
 page.upsertLocal(records[0]);
+assert.deepEqual(operations, ['change', 'add', 'change']);
 assert.equal(rows[1].record.id, '0');
+assert.equal(rows[500], middle);
+const stable = rows[600];
+operations.length = 0;
+page.upsertLocal({ ...records[499], giftName: '修改名称' });
+assert.deepEqual(operations, ['change']);
+assert.equal(rows[500].record.giftName, '修改名称');
+assert.equal(rows[600], stable);
+operations.length = 0;
+page.upsertLocal({ ...records[499], sentOn: '2026-01-02' });
+assert.deepEqual(operations, ['move', 'change', 'change']);
+assert.equal(rows[1].record.id, '499');
+assert.ok(rows[1].firstRecord && !rows[2].firstRecord);
+page.upsertLocal({ ...records[499], sentOn: '2025-01-01' });
+assert.ok(rows[1].firstRecord && rows[1000].lastRecord && !rows[999].lastRecord);
+assert.equal(rows[1000].record.id, '499');
+page.upsertLocal(records[499]);
+assert.equal(rows[500].record.id, '499');
+assert.ok(rows[1000].lastRecord && !rows[500].lastRecord);
+assert.equal(rows[600], stable);
+assert.ok(!operations.includes('reload'));
+assert.equal(rows[1001].person, other);
+
 
 page.openEditor(person, null);
 const save = () => page.saveEditor(page.editorSession, page.editorNeighbor.id, null, '2026-01-02', '礼物', null);
@@ -136,6 +160,15 @@ assert.equal(rows[2].historyCount, 0);
 page.removeLocal('0', 'A');
 assert.equal(rows.length, 2);
 assert.ok(rows.every(row => !row.hasConnectedRecords && row.historyCount === 0));
+page.upsertLocal(secondGroup);
+assert.equal(rows.length, 2, '折叠时只更新标题');
+assert.equal(rows[1].historyCount, 1);
+page.toggleNeighborExpanded(other);
+page.upsertLocal(records[0]);
+assert.equal(rows.length, 4);
+assert.ok(rows[1].firstRecord && rows[1].lastRecord);
+assert.equal(rows[3].record.id, 'second');
+
 
 // Exercise the real history model and writes with a local Preferences substitute.
 const historySource = source('storage/NeighborGiftHistoryStore');
@@ -193,6 +226,7 @@ let serial = 0;
 const homePage = evaluate('class Home {\n' +
   block(home, '  private clearHitDebounce()', '  private refreshGifts()') +
   block(home, '  private retryFailedLoads()', '  private search()') +
+  block(home, '  private hits()', '  @Builder') +
   '}\nnew Home()', {
     Logger: { warn() {} },
     PlanetRecipeRepository: {
@@ -201,7 +235,11 @@ const homePage = evaluate('class Home {\n' +
         return { recipes: [1] };
       }
     },
-    PlanetCatalogRepository: { async load() { return { recipes: [] }; } },
+    catalogMatchesKeyword: (row, term) => row.name.includes(term),
+    PlanetCatalogRepository: { async load() {
+      const items = JSON.parse(readFileSync(new URL('../../entry/src/main/resources/rawfile/data/planet-catalog.json', import.meta.url))).items;
+      return { recipes: items.map(item => ({ ...item, catalogItem: item })) };
+    } },
     setTimeout(cb) { timers.set(++serial, cb); return serial; },
     clearTimeout(id) { timers.delete(id); }
   });
@@ -216,6 +254,11 @@ homePage.retryFailedLoads();
 await setImmediate();
 assert.ok(!homePage.recipesFailed && homePage.recipes.length === 1);
 assert.equal(refreshes, 2);
+Object.assign(homePage, { term: '星愿庆生冠', domain: '图鉴' });
+assert.deepEqual(new Set(homePage.hits().map(hit => hit.detail)), new Set(['服饰 · 公测', '服饰 · 扩展']));
+const unique = homePage.catalogRows.find(row => !homePage.duplicateNames.has(row.name));
+homePage.term = unique.name;
+assert.equal(homePage.hits().find(hit => hit.key === unique.id).detail, unique.group);
 for (const term of ['可', '可制', '可制作']) {
   homePage.term = term;
   homePage.onTermChanged();
