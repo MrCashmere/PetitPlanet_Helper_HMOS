@@ -1107,6 +1107,8 @@ struct PlanetNeighborCard {
   onToggle: () => void = (): void => {};
   onCreate: () => void = (): void => {};
   @State private marked: string[] = [];
+  private marksReady: boolean = false;
+  private marksRetry: number = -1;
   @State private headerPressed: boolean = false;
   @State private createPressed: boolean = false;
   private alive: boolean = false;
@@ -1118,6 +1120,7 @@ struct PlanetNeighborCard {
 
   aboutToDisappear(): void {
     this.alive = false;
+    clearTimeout(this.marksRetry);
   }
 
   private onGiftRevisionChanged(): void {
@@ -1132,12 +1135,23 @@ struct PlanetNeighborCard {
     return new ExpressiveTokens(this.accent(), this.dark);
   }
 
-  private restore(): void {
+  private restore(retry: boolean = true): void {
+    clearTimeout(this.marksRetry);
     this.marked = PlanetGiftStore.read(this.person);
+    this.marksReady = PlanetGiftStore.ready(this.person);
+    if (!this.marksReady && retry) {
+      this.marksRetry = setTimeout((): void => {
+        if (this.alive) { this.restore(false); }
+      }, 500);
+    }
   }
 
   private toggleItem(item: string): void {
-    PlanetGiftStore.toggle(this.person, item).then((next: string[]): void => {
+    if (!this.marksReady) {
+      this.restore();
+      return;
+    }
+    PlanetGiftStore.setMarked(this.person, item, !this.marked.includes(item)).then((next: string[]): void => {
       if (this.alive) {
         this.marked = next;
       }

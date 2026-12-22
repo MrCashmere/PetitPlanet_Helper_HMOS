@@ -28,13 +28,35 @@ export struct PlanetCodesPane {
   @State focus: string = '';
   @State copied: string = '';
   @State serial: number = 0;
+  @StorageProp('settingsRevision') @Watch('onSettingsRecovered') settingsRevision: number = 0;
+  @State private marksReady: boolean = false;
+  private retryTimer: number = -1;
   private resetTimer: number = -1;
   private alive: boolean = false;
   aboutToAppear(): void {
     this.alive = true; this.focus = this.initialCode;
-    AppStorage.setOrCreate('usedCodes', PlanetCodeStore.used());
+    this.refreshMarks();
   }
-  aboutToDisappear(): void { this.alive = false; clearTimeout(this.resetTimer); }
+  private onSettingsRecovered(): void {
+    if (this.alive) { this.refreshMarks(); }
+  }
+  private refreshMarks(retry: boolean = true): void {
+    clearTimeout(this.retryTimer);
+    const used = PlanetCodeStore.used();
+    this.marksReady = PlanetCodeStore.ready();
+    if (this.marksReady) {
+      AppStorage.setOrCreate('usedCodes', used);
+    } else if (retry) {
+      this.retryTimer = setTimeout((): void => {
+        if (this.alive) { this.refreshMarks(false); }
+      }, 500);
+    }
+  }
+  aboutToDisappear(): void {
+    this.alive = false;
+    clearTimeout(this.resetTimer);
+    clearTimeout(this.retryTimer);
+  }
   private rows(): PlanetCode[] {
     return PLANET_CODES.filter(row => (this.focus === '' || this.focus === row.code) &&
       (this.region === '全部' || row.region === this.region) &&
@@ -42,7 +64,10 @@ export struct PlanetCodesPane {
        (this.filter === '长期有效' && row.expiry === '长期有效') ||
        (this.filter === '限时礼包' && row.expiry !== '长期有效')));
   }
-  private unused(): string[] { return this.rows().filter(row => !this.used.includes(row.code)).map(row => row.code); }
+  private unused(): string[] {
+    if (!this.marksReady) { return []; }
+    return this.rows().filter(row => !this.used.includes(row.code)).map(row => row.code);
+  }
   private async copy(text: string, key: string): Promise<void> {
     if (!text.length) { return; }
     try {
@@ -61,7 +86,11 @@ export struct PlanetCodesPane {
     }
   }
   private toggleUsed(code: string): void {
-    PlanetCodeStore.toggle(code).catch((): void => {
+    if (!this.marksReady) {
+      this.refreshMarks();
+      return;
+    }
+    PlanetCodeStore.toggle(code, !this.used.includes(code)).catch((): void => {
       if (!this.alive) { return; }
       try {
         this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
@@ -126,7 +155,10 @@ export struct PlanetCodesPane {
               }
               Blank()
               Button(this.copied==='batch'?'已复制':'复制未用',{buttonStyle:ButtonStyleMode.TEXTUAL})
-                .enabled(this.unused().length>0).onClick(() => this.copy(this.unused().join('\n'),'batch'))
+                .enabled(!this.marksReady || this.unused().length > 0).onClick(() => {
+                  if (!this.marksReady) { this.refreshMarks(); return; }
+                  this.copy(this.unused().join('\n'), 'batch');
+                })
             }.width('100%')
           }
         }

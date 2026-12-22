@@ -11,14 +11,14 @@ const sources = ['AppSettingsStore', 'PlanetCodeStore', 'PlanetGiftStore'].map(n
 const script = stripTypeScriptTypes(sources) + '\n;({AppSettingsStore,PlanetCodeStore,PlanetGiftStore})';
 const person = { name: '测试', markable: () => ['A', 'B', 'C'] };
 
-function fixture(initial = '["A"]') {
+function fixture(initial = '["A"]', openFailures = 0) {
   const keys = ['svCodes.v1', 'svGift.v1.测试'];
   const disk = new Map(initial === null ? [] : keys.map(key => [key, initial]));
   const memory = new Map(disk);
   const ui = new Map([['usedCodes', initial === null ? [] : ['A']], ['giftRevision', 0]]);
   const timers = new Map();
   let nextTimer = 1;
-  const control = { fail: '', failPutKey: '', failDeleteKey: '', barrier: null, writes: 0, flushes: 0, flushHook: null };
+  const control = { opens: 0, recovered: 0, fail: '', failPutKey: '', failDeleteKey: '', barrier: null, writes: 0, flushes: 0, flushHook: null };
   const prefs = {
     hasSync: key => memory.has(key),
     getSync(key, fallback) {
@@ -44,13 +44,16 @@ function fixture(initial = '["A"]') {
     }
   };
   const stores = runInNewContext(script, {
-    preferences: { getPreferencesSync: () => prefs }, Logger: { warn() {} },
+    preferences: { getPreferencesSync() {
+      if (++control.opens <= openFailures) throw Error('open');
+      return prefs;
+    } }, Logger: { warn() {} },
     AppStorage: { get: key => ui.get(key), setOrCreate: (key, val) => ui.set(key, val) },
     PLANET_CODES: ['A','B','C'].map(code => ({code})),
     setTimeout(cb) { const id = nextTimer++; timers.set(id, cb); return id; },
     clearTimeout(id) { timers.delete(id); }
   });
-  stores.AppSettingsStore.init({});
+  stores.AppSettingsStore.init({}, () => control.recovered++);
   return { ...stores, control, ui, memory, disk, timers };
 }
 
@@ -310,5 +313,93 @@ console.log('标记持久化通过，覆盖普通/标记串行落盘、回滚失
   assert.equal(disk.get(list), '["123456","AABBCC"]');
   assert.equal(disk.get('accentKey'), 'harmony');
   assert.equal(applied, '#0A59F7');
+  for (const target of [memory, disk]) target.set(list, 'broken');
+  assert.equal(await page.choose('peach', '#E0627F'), true);
+  assert.equal(disk.get('accentKey'), 'peach');
+  assert.equal(disk.get(list), 'broken');
+  assert.deepEqual([...page.custom], ['123456', 'AABBCC']);
+  assert.equal(await page.choose('custom', '#ABCDEF'), false);
+  assert.equal(disk.get(list), 'broken');
+  control.fail = 'flush';
+  assert.equal(await page.choose('sage', '#3FA77A'), false);
+  assert.equal(disk.get('accentKey'), 'peach');
+  assert.deepEqual(memory, disk);
 }
 console.log('主题设置事务与失败重试通过');
+
+{
+  const { control, timers, PlanetCodeStore: codes } = fixture('["A"]', 1);
+  await codes.toggle('B', true);
+  assert.deepEqual([...codes.used()], ['A', 'B']);
+  assert.equal(timers.size, 0);
+  assert.equal(control.recovered, 1);
+}
+for (const failures of [1, 3, 6]) {
+  const { AppSettingsStore: settings, control, timers, PlanetCodeStore: codes } = fixture('["A"]', failures);
+  assert.equal(codes.used().length, 0);
+  assert.equal(codes.ready(), false);
+  assert.equal(control.opens, 1);
+  while (timers.size) {
+    assert.equal(timers.size, 1);
+    const [id, cb] = timers.entries().next().value;
+    timers.delete(id);
+    cb();
+    assert.ok(control.opens <= 6, '定时重试次数有上限');
+  }
+  assert.deepEqual([...codes.used()], ['A'], '定时或后续访问恢复存储');
+  await setImmediate();
+  assert.equal(codes.ready(), true);
+  assert.equal(control.recovered, 1);
+  assert.equal(control.opens, failures + 1);
+  assert.deepEqual([...await settings.updateStringArray('svCodes.v1', () => null)], ['A']);
+}
+{
+  const { AppSettingsStore: settings, timers } = fixture(null, 3);
+  settings.stopRetry();
+  assert.equal(timers.size, 0);
+}
+
+{
+  const { control, ui, disk, PlanetCodeStore, PlanetGiftStore } = fixture();
+  const source = name => readFileSync(new URL('../../entry/src/main/ets/' + name + '.ets', import.meta.url), 'utf8');
+  const pane = source('components/PlanetCodesPane');
+  const gifts = source('pages/PlanetNeighborsPage');
+  const methods = (src, start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
+  const context = {
+    PlanetCodeStore, PlanetGiftStore, PLANET_CODES: ['A','B','C'].map(code => ({code})),
+    AppStorage: { setOrCreate: (k, v) => ui.set(k, v) }, setTimeout: () => 1, clearTimeout() {}
+  };
+  const make = body => runInNewContext(stripTypeScriptTypes('class Pane {\n' + body + '}\nnew Pane()'), { ...context });
+  const codes = make(methods(pane, '  aboutToAppear()', '  private async copy(') +
+    methods(pane, '  private toggleUsed(', '  @Builder'));
+  Object.assign(codes, { initialCode: '', region: '全部', filter: '全部' });
+  Object.defineProperty(codes, 'used', { get: () => ui.get('usedCodes') });
+  const card = make(methods(gifts, '  private restore(retry:', '  private highlight('));
+  Object.assign(card, { person, alive: true });
+  ui.set('usedCodes', []);
+  control.fail = 'read';
+  codes.aboutToAppear();
+  card.restore();
+  assert.deepEqual([...codes.unused()], []);
+  assert.ok(!codes.marksReady && !card.marksReady);
+  control.fail = '';
+  codes.toggleUsed('A');
+  card.toggleItem('A');
+  await setImmediate();
+  assert.deepEqual([...codes.unused()], ['B', 'C']);
+  assert.deepEqual([...card.marked], ['A']);
+  assert.equal(control.writes, 0, '未知标记首次点击只重读，不反向修改');
+  for (let i = 0; i < 2; i++) {
+    codes.toggleUsed('B');
+    card.toggleItem('B');
+  }
+  await setImmediate();
+  assert.equal(disk.get('svCodes.v1'), '["A","B"]');
+  assert.equal(disk.get('svGift.v1.测试'), '["A","B"]');
+  codes.toggleUsed('A');
+  card.toggleItem('A');
+  await setImmediate();
+  assert.equal(disk.get('svCodes.v1'), '["B"]');
+  assert.equal(disk.get('svGift.v1.测试'), '["B"]');
+}
+console.log('冷启动读取保护、明确标记、初始化重试及异常列表下预设切换通过');

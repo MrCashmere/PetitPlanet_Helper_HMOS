@@ -19,6 +19,10 @@ export class PlanetGiftStore {
     return PlanetGiftStore.normalize(person, saved);
   }
 
+  static ready(person: PlanetNeighbor): boolean {
+    return AppSettingsStore.arrayReadSucceeded(PlanetGiftStore.key(person));
+  }
+
   static async setMarked(person: PlanetNeighbor, item: string, marked: boolean): Promise<string[]> {
     if (!person.markable().includes(item)) {
       return PlanetGiftStore.read(person);

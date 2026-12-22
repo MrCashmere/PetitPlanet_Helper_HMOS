@@ -273,11 +273,11 @@ if (hasAndroid) {
   check(/dataStore\.edit\s*\{/.test(aStoreCode), 'Android 历史写入走 DataStore 原子 edit');
   check(/parseNeighborGiftDocument\(preferences\[historyKey\]\)/.test(aStoreCode),
     'Android 写入事务内读取最新记录');
-  check(!/\btoggleGift\b|\bValleyStore\b|neighbor_gifts_/.test(aStoreCode),
+  check(!/\b(?:toggleGift|setGiftMarked)\b|\bValleyStore\b|neighbor_gifts_/.test(aStoreCode),
     'Android 历史存储不调用旧标记写入');
   check(/sortNeighborGiftRecords\(/.test(aStoreCode), 'Android 读取状态按共同契约排序');
   check(/stringSetPreferencesKey\("neighbor_gifts_\$name"\)/.test(androidValleyStore) &&
-    /suspend fun toggleGift/.test(androidValleyStore), 'Android 旧标记键与解锁写入保持原样');
+    /suspend fun setGiftMarked/.test(androidValleyStore) && !/\.toggle\(/.test(androidValleyStore), 'Android 保留旧标记键并写入明确目标状态');
 
   check(neighborIds.every((id) => androidNeighbors.includes(`PlanetNeighbor("${id}"`)) &&
     androidNeighbors.split('PlanetNeighbor("').length - 1 === 10,

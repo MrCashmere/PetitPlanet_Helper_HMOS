@@ -25,14 +25,56 @@ export class AppSettingsStore {
   private static rollbackPending: Map<string, preferences.ValueType | null> =
     new Map<string, preferences.ValueType | null>();
 
-  static init(context: common.Context): void {
-    if (AppSettingsStore.prefs === null) {
-      try {
-        AppSettingsStore.prefs = preferences.getPreferencesSync(context, { name: STORE_NAME });
-      } catch (_) {
-        Logger.warn('设置存储暂不可用');
+  private static retryContext: common.Context | null = null;
+  private static retryTimer: number = -1;
+  private static retryCount: number = 0;
+  private static onRecovered: (() => void) | null = null;
+
+  static init(context: common.Context, onRecovered?: () => void): void {
+    if (AppSettingsStore.prefs !== null) { return; }
+    AppSettingsStore.retryContext = context;
+    AppSettingsStore.onRecovered = onRecovered ?? null;
+    AppSettingsStore.open();
+  }
+
+  static stopRetry(): void {
+    if (AppSettingsStore.retryTimer !== -1) { clearTimeout(AppSettingsStore.retryTimer); }
+    AppSettingsStore.retryTimer = -1;
+    AppSettingsStore.retryContext = null;
+    AppSettingsStore.retryCount = 0;
+    AppSettingsStore.onRecovered = null;
+  }
+
+  // 同一轮读取共用一次初始化。自动重试有上限，之后仍可在访问时恢复。
+  private static open(): void {
+    const context = AppSettingsStore.retryContext;
+    if (context === null || AppSettingsStore.prefs !== null) { return; }
+    try {
+      AppSettingsStore.prefs = preferences.getPreferencesSync(context, { name: STORE_NAME });
+    } catch (_) {
+      Logger.warn('设置存储暂不可用');
+      if (AppSettingsStore.retryTimer === -1 && AppSettingsStore.retryCount < 5) {
+        const delay = 250 * Math.pow(2, AppSettingsStore.retryCount++);
+        AppSettingsStore.retryTimer = setTimeout((): void => {
+          AppSettingsStore.retryTimer = -1;
+          AppSettingsStore.open();
+        }, delay);
       }
+      return;
     }
+    const notify = AppSettingsStore.retryCount > 0 ? AppSettingsStore.onRecovered : null;
+    AppSettingsStore.stopRetry();
+    if (notify !== null) {
+      // 延后刷新页面，避免在当前读取的调用栈内再次读取主题。
+      Promise.resolve().then((): void => notify());
+    }
+  }
+
+  private static store(forWrite: boolean = false): preferences.Preferences | null {
+    if (AppSettingsStore.prefs === null && (forWrite || AppSettingsStore.retryTimer === -1)) {
+      AppSettingsStore.open();
+    }
+    return AppSettingsStore.prefs;
   }
 
   private static hasBaseline(key: string): boolean {
@@ -83,7 +125,7 @@ export class AppSettingsStore {
     AppSettingsStore.plainFlushQueued = true;
     const run = AppSettingsStore.commitQueue.then(async (): Promise<void> => {
       AppSettingsStore.plainFlushQueued = false;
-      const store = AppSettingsStore.prefs;
+      const store = AppSettingsStore.store();
       if (store === null) {
         return;
       }
@@ -137,7 +179,7 @@ export class AppSettingsStore {
       return AppSettingsStore.getBaseline(key) !== null;
     }
     try {
-      return AppSettingsStore.prefs?.hasSync(key) ?? false;
+      return AppSettingsStore.store()?.hasSync(key) ?? false;
     } catch (_) {
       Logger.warn('无法检查设置项');
       return false;
@@ -146,7 +188,7 @@ export class AppSettingsStore {
 
   static getAll(): Record<string, Object> {
     try {
-      return (AppSettingsStore.prefs?.getAllSync() ?? {}) as Record<string, Object>;
+      return (AppSettingsStore.store()?.getAllSync() ?? {}) as Record<string, Object>;
     } catch (_) {
       Logger.warn('无法读取设置');
       return {};
@@ -158,7 +200,7 @@ export class AppSettingsStore {
       const baseline = AppSettingsStore.getBaseline(key);
       return baseline === null ? fallback : baseline;
     }
-    const store = AppSettingsStore.prefs;
+    const store = AppSettingsStore.store();
     if (store === null) { return fallback; }
     try {
       const value = store.getSync(key, fallback);
@@ -210,6 +252,11 @@ export class AppSettingsStore {
     return cached !== undefined ? cached.slice() : defaultValue.slice();
   }
 
+  // 读失败时缓存只用于展示，不能当作当前存储中的标记参与写入或批量复制。
+  static arrayReadSucceeded(key: string): boolean {
+    return AppSettingsStore.prefs !== null && !AppSettingsStore.failedReads.has(key);
+  }
+
   static getStringArray(key: string, defaultValue: string[]): string[] {
     if (AppSettingsStore.hasBaseline(key)) {
       const baseline = AppSettingsStore.getBaseline(key);
@@ -222,7 +269,7 @@ export class AppSettingsStore {
         return AppSettingsStore.lastKnownGoodArrayOr(key, defaultValue);
       }
     }
-    const store = AppSettingsStore.prefs;
+    const store = AppSettingsStore.store();
     if (store === null) {
       return AppSettingsStore.lastKnownGoodArrayOr(key, defaultValue);
     }
@@ -246,7 +293,7 @@ export class AppSettingsStore {
 
   static updateStringArray(key: string, transform: (current: string[]) => string[] | null): Promise<string[]> {
     const run = AppSettingsStore.commitQueue.then(async (): Promise<string[]> => {
-      const store = AppSettingsStore.prefs;
+      const store = AppSettingsStore.store(true);
       if (store === null) {
         throw new Error('设置存储暂不可用');
       }
@@ -326,20 +373,24 @@ export class AppSettingsStore {
   }
 
   // 同一个提交队列内重读并更新三项。落盘前读者只看到旧值，失败时阻止其他 flush 带出半次更新。
-  static updateAccent(change: (current: AccentSettings) => AccentSettings): Promise<AccentSettings> {
+  static updateAccent(change: string | ((current: AccentSettings) => AccentSettings)): Promise<AccentSettings> {
     const run = AppSettingsStore.commitQueue.then(async (): Promise<AccentSettings> => {
-      const store = AppSettingsStore.prefs;
+      const store = AppSettingsStore.store(true);
       if (store === null || !AppSettingsStore.reconcileRollbacks(store)) {
         throw new Error('设置存储暂不可用');
       }
-      const keys: string[] = ['accentKey', 'accentCustom', 'accentCustomList'];
+      // 预设只更新选中键，不解析或重写自定义色值及列表，损坏的原始数据留待恢复。
+      const keys: string[] = typeof change === 'string' ? ['accentKey'] :
+        ['accentKey', 'accentCustom', 'accentCustomList'];
       const before: Array<string | null> = [];
       for (const key of keys) {
         const value = store.hasSync(key) ? store.getSync(key, '') : null;
         if (value !== null && typeof value !== 'string') { throw new Error('主题设置类型无效'); }
         before.push(value as string | null);
       }
-      const next = change({
+      const next: AccentSettings = typeof change === 'string' ? {
+        key: change, custom: '', list: []
+      } : change({
         key: before[0] ?? 'harmony',
         custom: before[1] ?? '',
         list: AppSettingsStore.parseStrictStringArray(before[2] ?? '[]')
@@ -364,7 +415,9 @@ export class AppSettingsStore {
         for (const key of keys) { AppSettingsStore.inFlightBaseline.delete(key); }
       }
       for (const key of keys) { AppSettingsStore.failedReads.delete(key); }
-      AppSettingsStore.lastKnownGoodArrays.set('accentCustomList', next.list.slice());
+      if (typeof change !== 'string') {
+        AppSettingsStore.lastKnownGoodArrays.set('accentCustomList', next.list.slice());
+      }
       return next;
     });
     AppSettingsStore.commitQueue = run.then((): void => {}, (): void => {});
@@ -372,7 +425,7 @@ export class AppSettingsStore {
   }
 
   private static write(key: string, value: preferences.ValueType | null): void {
-    const store = AppSettingsStore.prefs;
+    const store = AppSettingsStore.store(true);
     if (store === null || AppSettingsStore.failedReads.has(key) || AppSettingsStore.hasBaseline(key)) { return; }
     try {
       const exists = store.hasSync(key);

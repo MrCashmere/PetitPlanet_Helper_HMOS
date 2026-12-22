@@ -14,6 +14,7 @@ export struct ThemeSettingsPane {
   @StorageProp('accentColor') accent: string = '#0A59F7';
   @StorageProp('isDarkMode') dark: boolean = false;
   @StorageProp('primaryInk') ink: string = '#1A1A1A';
+  @StorageProp('settingsRevision') @Watch('reloadCustom') settingsRevision: number = 0;
   @State custom: string[] = [];
   @State input: string = '';
   @State adding: boolean = false;
@@ -24,9 +25,10 @@ export struct ThemeSettingsPane {
   @Prop topInset: number = 0;
   @Prop bottomInset: number = 80;
   private canvas = new CanvasRenderingContext2D(new RenderingContextSettings(true));
-  aboutToAppear(): void { this.custom=normalizeAccentList(AppSettingsStore.getStringArray('accentCustomList',[])); }
+  aboutToAppear(): void { this.reloadCustom(); }
+  private reloadCustom(): void { this.custom=normalizeAccentList(AppSettingsStore.getStringArray('accentCustomList',[])); }
   private valid(): boolean { return /^[0-9a-fA-F]{6}$/.test(this.input); }
-  private async save(change: (current: AccentSettings) => AccentSettings): Promise<boolean> {
+  private async save(change: string | ((current: AccentSettings) => AccentSettings)): Promise<boolean> {
     let saved: AccentSettings;
     try {
       saved = await AppSettingsStore.updateAccent(change);
@@ -38,7 +40,7 @@ export struct ThemeSettingsPane {
       }
       return false;
     }
-    this.custom = saved.list;
+    if (typeof change !== 'string') { this.custom = saved.list; }
     const color = resolveAccentColor(saved.key, saved.custom);
     AppStorage.setOrCreate('accentKey', saved.key);
     applyAppTheme(this.dark, color);
@@ -46,14 +48,12 @@ export struct ThemeSettingsPane {
     return true;
   }
   private choose(key: string, color: string): Promise<boolean> {
+    if (key !== 'custom') { return this.save(key); }
     return this.save((current: AccentSettings): AccentSettings => {
       const list = normalizeAccentList(current.list);
-      if (key === 'custom') {
-        const hex = color.slice(1);
-        if (!list.includes(hex)) { list.push(hex); }
-        current.custom = color;
-      }
-      return { key: key, custom: current.custom, list: list };
+      const hex = color.slice(1);
+      if (!list.includes(hex)) { list.push(hex); }
+      return { key: key, custom: color, list: list };
     });
   }
   private async add(): Promise<void> {

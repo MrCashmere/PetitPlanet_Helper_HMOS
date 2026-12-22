@@ -3,6 +3,7 @@ import { resourceManager } from '@kit.LocalizationKit';
 import { deviceInfo } from '@kit.BasicServicesKit';
 import { window } from '@kit.ArkUI';
 import { Logger } from '../utils/Logger';
+import { PlanetCodeStore } from '../storage/PlanetCodeStore';
 import { AppSettingsStore } from '../storage/AppSettingsStore';
 import { setAppContext } from '../storage/AppContextHolder';
 import { applyAppTheme, normalizeAccentKey, resolveAccentColor } from '../utils/DesignTokens';
@@ -13,7 +14,12 @@ export default class EntryAbility extends UIAbility {
 
   onCreate(): void {
     setAppContext(this.context);
-    AppSettingsStore.init(this.context);
+    AppSettingsStore.init(this.context, (): void => {
+      this.onConfigurationUpdate(this.context.config);
+      AppStorage.setOrCreate('usedCodes', PlanetCodeStore.used());
+      AppStorage.setOrCreate('giftRevision', (AppStorage.get<number>('giftRevision') ?? 0) + 1);
+      AppStorage.setOrCreate('settingsRevision', (AppStorage.get<number>('settingsRevision') ?? 0) + 1);
+    });
     try {
       const info = bundleManager.getBundleInfoForSelfSync(bundleManager.BundleFlag.GET_BUNDLE_INFO_DEFAULT);
       AppStorage.setOrCreate('selfBundleName', info.name);
@@ -127,6 +133,8 @@ export default class EntryAbility extends UIAbility {
     this.insetsListener = null;
     this.mainWindow = null;
   }
+
+  onDestroy(): void { AppSettingsStore.stopRetry(); }
 
   onForeground(): void { AppStorage.setOrCreate('appForeground', true); }
   onBackground(): void {
