@@ -104,6 +104,38 @@ assert.equal(restores, 2);
 assert.ok(!page.undoVisible && page.undoRecord === null);
 assert.equal(page.historyByNeighbor.get('A').filter(row => row.id === '0').length, 1);
 
+// Exercise the real history model and writes with a local Preferences substitute.
+const historySource = source('storage/NeighborGiftHistoryStore');
+function historyFixture(raw) {
+  const prefs = {
+    hasSync: () => raw !== undefined,
+    getSync: () => raw,
+    putSync: (_, value) => { raw = value; },
+    flush: async () => {}
+  };
+  const history = evaluate(models.replaceAll('export ', '') + '\n' +
+    historySource.slice(historySource.indexOf('const STORE_NAME')).replace('export class', 'class') +
+    '\nNeighborGiftHistoryStore', {
+    getAppContext: () => ({}), preferences: { getPreferencesSync: () => prefs },
+    util: { generateRandomUUID: () => 'gift-id' }, AppStorage: { get: () => 0, setOrCreate() {} }
+  });
+  return { history, saved: () => raw };
+}
+const good = historyFixture();
+const original = '　 苹果  ';
+const added = await good.history.create('A', '2024-02-29', original, null);
+assert.equal(added.giftName, original);
+const edited = '  Ａpple　';
+await good.history.update(added.id, added.sentOn, edited, null);
+assert.equal((await historyFixture(good.saved()).history.listAll())[0].giftName, edited);
+await assert.rejects(good.history.update(added.id, added.sentOn, '　 ', null));
+for (const raw of ['{schemaVersion:1,records:[]}', '{"schemaVersion":1,"records":[]} {}']) {
+  const bad = historyFixture(raw);
+  await assert.rejects(bad.history.listAll());
+  await assert.rejects(bad.history.create('A', '2024-02-29', '苹果', null));
+  assert.equal(bad.saved(), raw);
+}
+
 let tick, starts = 0, stops = 0, frames = 0;
 const clock = evaluate(source('components/ValleyCanvas').split('@Component')[0] + '\ncanvasClock', {
   setInterval: callback => { tick = callback; return ++starts; },

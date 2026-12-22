@@ -270,7 +270,7 @@ if (hasAndroid) {
   const aFieldCode = stripComments(androidFieldUi);
 
   check(/stringPreferencesKey\("neighbor_gift_history_v1"\)/.test(aStoreCode), 'Android 独立历史键');
-  check(/context\.preferences\.edit\s*\{/.test(aStoreCode), 'Android 历史写入走 DataStore 原子 edit');
+  check(/dataStore\.edit\s*\{/.test(aStoreCode), 'Android 历史写入走 DataStore 原子 edit');
   check(/parseNeighborGiftDocument\(preferences\[historyKey\]\)/.test(aStoreCode),
     'Android 写入事务内读取最新记录');
   check(!/\btoggleGift\b|\bValleyStore\b|neighbor_gifts_/.test(aStoreCode),
@@ -329,6 +329,9 @@ if (hasAndroid) {
     'Android 保存成功返回后才关闭表单');
   check(aFieldCode.indexOf('actions.deleteGift') < aFieldCode.indexOf('offerUndo(removed)'),
     'Android 删除成功返回后才开放撤销');
+  check(!/LaunchedEffect\s*\(\s*giftHistory\s*,\s*undoRecord/.test(aFieldCode) &&
+    !/giftHistory\.records\.any\s*\{[^}]*pendingId/.test(aFieldCode),
+    'Android 禁止根据可能滞后的历史列表清除刚创建的撤销目标');
 
   check(/undoRecord\s+by\s+rememberSaveable\s*\(\s*stateSaver\s*=\s*NeighborGiftRecordSaver\s*\)\s*\{\s*mutableStateOf<NeighborGiftRecord\?>\(null\)/.test(aFieldCode) &&
     !/undoStack|undoQueue|deletedSnapshots/.test(aFieldCode), 'Android 撤销只保留单一快照');

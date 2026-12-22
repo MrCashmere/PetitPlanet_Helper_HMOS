@@ -150,7 +150,7 @@ export class NeighborGiftHistoryStore {
         id: util.generateRandomUUID(true),
         neighborId: neighborId,
         sentOn: sentOn,
-        giftName: giftName.trim(),
+        giftName: giftName,
         catalogRef: NeighborGiftHistoryStore.normalizedRef(catalogRef),
         createdAtMs: Date.now()
       };
@@ -184,7 +184,7 @@ export class NeighborGiftHistoryStore {
         id: previous.id,
         neighborId: previous.neighborId,
         sentOn: sentOn,
-        giftName: giftName.trim(),
+        giftName: giftName,
         catalogRef: NeighborGiftHistoryStore.normalizedRef(catalogRef),
         createdAtMs: previous.createdAtMs
       };

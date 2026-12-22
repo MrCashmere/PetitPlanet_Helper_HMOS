@@ -7,6 +7,7 @@ const STORE_NAME = 'starvalley_settings';
 export class AppSettingsStore {
   private static prefs: preferences.Preferences | null = null;
   private static failedReads: Set<string> = new Set<string>();
+  private static lastKnownGoodArrays: Map<string, string[]> = new Map<string, string[]>();
   private static flushTimer: number = -1;
 
   private static plainWriteSeq: number = 0;
@@ -198,6 +199,11 @@ export class AppSettingsStore {
     return items;
   }
 
+  private static lastKnownGoodArrayOr(key: string, defaultValue: string[]): string[] {
+    const cached = AppSettingsStore.lastKnownGoodArrays.get(key);
+    return cached !== undefined ? cached.slice() : defaultValue.slice();
+  }
+
   static getStringArray(key: string, defaultValue: string[]): string[] {
     if (AppSettingsStore.hasBaseline(key)) {
       const baseline = AppSettingsStore.getBaseline(key);
@@ -207,26 +213,28 @@ export class AppSettingsStore {
       try {
         return AppSettingsStore.parseStrictStringArray(baseline);
       } catch (_) {
-        return defaultValue.slice();
+        return AppSettingsStore.lastKnownGoodArrayOr(key, defaultValue);
       }
     }
     const store = AppSettingsStore.prefs;
     if (store === null) {
-      return defaultValue.slice();
+      return AppSettingsStore.lastKnownGoodArrayOr(key, defaultValue);
     }
     try {
       if (!store.hasSync(key)) {
         AppSettingsStore.failedReads.delete(key);
+        AppSettingsStore.lastKnownGoodArrays.delete(key);
         return defaultValue.slice();
       }
       const raw = store.getSync(key, '');
       const parsed = AppSettingsStore.parseStrictStringArray(raw);
       AppSettingsStore.failedReads.delete(key);
+      AppSettingsStore.lastKnownGoodArrays.set(key, parsed.slice());
       return parsed;
     } catch (_) {
       AppSettingsStore.failedReads.add(key);
       Logger.warn('设置列表读取失败');
-      return defaultValue.slice();
+      return AppSettingsStore.lastKnownGoodArrayOr(key, defaultValue);
     }
   }
 
@@ -247,6 +255,9 @@ export class AppSettingsStore {
         if (existed) {
           previousRaw = store.getSync(key, '');
           current = AppSettingsStore.parseStrictStringArray(previousRaw);
+          AppSettingsStore.lastKnownGoodArrays.set(key, current.slice());
+        } else {
+          AppSettingsStore.lastKnownGoodArrays.delete(key);
         }
         AppSettingsStore.failedReads.delete(key);
       } catch (_) {
@@ -281,6 +292,7 @@ export class AppSettingsStore {
           clearTimeout(AppSettingsStore.flushTimer);
           AppSettingsStore.flushTimer = -1;
         }
+        AppSettingsStore.lastKnownGoodArrays.set(key, next.slice());
         AppSettingsStore.inFlightBaseline.delete(key);
         return next;
       } catch (_) {

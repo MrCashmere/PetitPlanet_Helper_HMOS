@@ -54,6 +54,39 @@ function fixture(initial = '["A"]') {
   return { ...stores, control, ui, memory, disk, timers };
 }
 
+for (const target of ['codes', 'gifts']) {
+  const { control, disk, memory, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture();
+  const key = target === 'codes' ? 'svCodes.v1' : 'svGift.v1.测试';
+  const read = () => target === 'codes' ? codes.used() : gifts.read(person);
+  const toggle = item => target === 'codes' ? codes.toggle(item) : gifts.toggle(person, item);
+  assert.deepEqual([...read()], ['A']);
+  control.fail = 'read';
+  assert.deepEqual([...read()], ['A'], target + ' 重入读取失败保留上次确认值');
+  await assert.rejects(toggle('B'));
+  control.fail = '';
+  const committed = await toggle('B');
+  committed.length = 0;
+  control.fail = 'read';
+  assert.deepEqual([...read()], ['A', 'B'], target + ' 缓存独立于写入返回值');
+  control.fail = 'flush';
+  await assert.rejects(toggle('C'));
+  control.fail = 'read';
+  assert.deepEqual([...read()], ['A', 'B'], target + ' 落盘失败不可污染缓存');
+  control.fail = '';
+  memory.set(key, '[');
+  assert.deepEqual([...read()], ['A', 'B']);
+  await assert.rejects(toggle('C'));
+  assert.equal(memory.get(key), '[');
+  assert.deepEqual(JSON.parse(disk.get(key)), ['A', 'B']);
+  memory.delete(key);
+  assert.deepEqual([...read()], []);
+  control.fail = 'read';
+  memory.set(key, '["C"]');
+  assert.deepEqual([...read()], [], target + ' 确认删除后不复活旧缓存');
+  control.fail = '';
+  assert.deepEqual([...read()], ['C']);
+}
+
 for (const fail of ['read', 'put', 'flush', 'invalid', 'wrongType', 'badEntry']) {
   const original = ({ invalid: '[', wrongType: 42, badEntry: '["A",42]' })[fail] ?? '["A"]';
   const { control, ui, disk, memory, PlanetCodeStore: codes, PlanetGiftStore: gifts } = fixture(original);
