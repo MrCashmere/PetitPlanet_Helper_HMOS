@@ -4,6 +4,12 @@ import { preferences } from '@kit.ArkData';
 
 const STORE_NAME = 'starvalley_settings';
 
+export interface AccentSettings {
+  key: string;
+  custom: string;
+  list: string[];
+}
+
 export class AppSettingsStore {
   private static prefs: preferences.Preferences | null = null;
   private static failedReads: Set<string> = new Set<string>();
@@ -314,6 +320,52 @@ export class AppSettingsStore {
         Logger.warn('设置落盘失败');
         throw new Error('设置落盘失败');
       }
+    });
+    AppSettingsStore.commitQueue = run.then((): void => {}, (): void => {});
+    return run;
+  }
+
+  // 同一个提交队列内重读并更新三项。落盘前读者只看到旧值，失败时阻止其他 flush 带出半次更新。
+  static updateAccent(change: (current: AccentSettings) => AccentSettings): Promise<AccentSettings> {
+    const run = AppSettingsStore.commitQueue.then(async (): Promise<AccentSettings> => {
+      const store = AppSettingsStore.prefs;
+      if (store === null || !AppSettingsStore.reconcileRollbacks(store)) {
+        throw new Error('设置存储暂不可用');
+      }
+      const keys: string[] = ['accentKey', 'accentCustom', 'accentCustomList'];
+      const before: Array<string | null> = [];
+      for (const key of keys) {
+        const value = store.hasSync(key) ? store.getSync(key, '') : null;
+        if (value !== null && typeof value !== 'string') { throw new Error('主题设置类型无效'); }
+        before.push(value as string | null);
+      }
+      const next = change({
+        key: before[0] ?? 'harmony',
+        custom: before[1] ?? '',
+        list: AppSettingsStore.parseStrictStringArray(before[2] ?? '[]')
+      });
+      const values: string[] = [next.key, next.custom, JSON.stringify(next.list)];
+      try {
+        for (let i = 0; i < keys.length; i++) {
+          if (before[i] === values[i]) { continue; }
+          AppSettingsStore.inFlightBaseline.set(keys[i], before[i]);
+          store.putSync(keys[i], values[i]);
+        }
+        await store.flush();
+      } catch (_) {
+        for (const key of keys) {
+          if (AppSettingsStore.inFlightBaseline.has(key)) {
+            AppSettingsStore.rollbackPending.set(key, AppSettingsStore.getBaseline(key));
+          }
+        }
+        AppSettingsStore.reconcileRollbacks(store);
+        throw new Error('主题设置保存失败');
+      } finally {
+        for (const key of keys) { AppSettingsStore.inFlightBaseline.delete(key); }
+      }
+      for (const key of keys) { AppSettingsStore.failedReads.delete(key); }
+      AppSettingsStore.lastKnownGoodArrays.set('accentCustomList', next.list.slice());
+      return next;
     });
     AppSettingsStore.commitQueue = run.then((): void => {}, (): void => {});
     return run;

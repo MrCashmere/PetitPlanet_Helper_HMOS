@@ -34,12 +34,19 @@ const page = evaluate(
   '}\nnew Page()', { NeighborGiftHistoryStore: store, sortNeighborGiftRecords, Haptic: { light() {} } });
 const person = { id: 'A' };
 const other = { id: 'B' };
+const rowSource = evaluate(source('components/ListDataSource').replace('export class', 'class') +
+  '\nnew ListDataSource()', { DataOperationType: { RELOAD: 'reload', CHANGE: 'change', DELETE: 'delete' } });
 let rows;
+const operations = [];
+rowSource.registerDataChangeListener({ onDatasetChange(changes) {
+  rows = rowSource.snapshot();
+  operations.push(...changes.map(change => change.type));
+} });
 Object.assign(page, {
   alive: true, editorSession: 0, editorOpen: false, editorSaving: false,
   historyReady: true, historyError: '', query: '礼物', deletingId: '',
   expandedByNeighbor: new Map(), results: () => [person, other],
-  rowSource: { setAll: value => { rows = value; } }
+  rowSource
 });
 let reads = 0;
 const records = Array.from({ length: 1000 }, (_, i) => ({
@@ -56,9 +63,14 @@ page.toggleNeighborExpanded(person);
 assert.equal(rows.length, 2);
 page.toggleNeighborExpanded(person);
 assert.equal(reads, 1000, '展开和收起无需重新扫描归属');
+const middle = rows[500];
+operations.length = 0;
 page.removeLocal('0', 'A');
+assert.deepEqual(operations, ['delete', 'change', 'change']);
+assert.equal(rows[499], middle);
+assert.equal(rows[0].historyCount, 999);
 assert.equal(rows[1].record.id, '1');
-assert.equal(rows[1].recordIndex, 0);
+assert.ok(rows[1].firstRecord && !rows[1].lastRecord);
 page.upsertLocal(records[0]);
 assert.equal(rows[1].record.id, '0');
 
@@ -90,8 +102,11 @@ store.delete = async id => {
   if (id === '1') throw Error('写入失败');
   return records[0];
 };
+operations.length = 0;
 await page.deleteGift(records[0]);
 await page.deleteGift(records[1]);
+assert.deepEqual(operations, ['change', 'delete', 'change', 'change', 'change', 'change']);
+assert.ok(!rows[1].deleting && rows[1].firstRecord);
 assert.ok(page.undoVisible && page.undoRecord.id === '0');
 store.restore = async snapshot => {
   if (++restores === 1) throw Error('写入失败');
@@ -103,6 +118,24 @@ await Promise.all([page.restoreUndo(), page.restoreUndo()]);
 assert.equal(restores, 2);
 assert.ok(!page.undoVisible && page.undoRecord === null);
 assert.equal(page.historyByNeighbor.get('A').filter(row => row.id === '0').length, 1);
+
+// 末行、单行及异步删除期间折叠都不得破坏下一组的位置。
+const secondGroup = { ...records[0], id: 'second', neighborId: 'B' };
+page.rebuildHistoryGroups([records[0], records[1], records[2], secondGroup]);
+page.rebuildRows();
+page.removeLocal('1', 'A');
+assert.ok(rows[1].firstRecord && rows[2].lastRecord);
+page.removeLocal('2', 'A');
+assert.ok(rows[1].firstRecord && rows[1].lastRecord && rows[2].person === other);
+store.delete = async () => secondGroup;
+const deleting = page.deleteGift(secondGroup);
+assert.ok(rows[3].deleting);
+page.toggleNeighborExpanded(other);
+await deleting;
+assert.equal(rows[2].historyCount, 0);
+page.removeLocal('0', 'A');
+assert.equal(rows.length, 2);
+assert.ok(rows.every(row => !row.hasConnectedRecords && row.historyCount === 0));
 
 // Exercise the real history model and writes with a local Preferences substitute.
 const historySource = source('storage/NeighborGiftHistoryStore');
@@ -206,3 +239,21 @@ assert.equal(settings.getStringArray('marks', [])[0], 'existing');
 settings.setStringArray('marks', ['updated']);
 assert.equal(saved, '["updated"]');
 console.log('运行逻辑回归通过，1000 条送礼记录归属读取 1000 次，8 个画布共用 1 个时钟，保存、重试、防抖与读失败保护通过');
+
+const recipes = source('pages/PlanetRecipesPage');
+const search = evaluate('class Search {\n' +
+  block(recipes, '  private clearSearchDebounce(', '  private async load(') +
+  block(recipes, '  private updateKeyword(', '  private lookUpIngredient(') +
+  block(recipes, '  private lookupTag(', '  private setCatalogScope(') +
+  '}\nnew Search()', { setTimeout(callback) { timers.set(++serial, callback); return serial; }, clearTimeout(id) { timers.delete(id); } });
+Object.assign(search, {
+  searchOpen: true, alive: true, keyword: '苹果', catalogTag: '', searchDebounceTimer: -1,
+  closeSearch() { this.searchOpen = false; }, availableCategories() { return []; }, refreshResults() {}
+});
+search.updateKeyword('鲨鱼');
+search.lookupTag('座椅', false);
+assert.ok(search.searchOpen && search.keyword === '鲨鱼' && search.catalogTag === '');
+timers.get(search.searchDebounceTimer)();
+search.lookupTag('鱼类', false);
+assert.ok(!search.searchOpen && search.keyword === '' && search.catalogTag === '鱼类');
+console.log('图鉴防抖期间旧标签不可选，刷新后可正常跳转');

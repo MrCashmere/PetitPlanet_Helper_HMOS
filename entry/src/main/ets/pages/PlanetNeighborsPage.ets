@@ -58,8 +58,9 @@ interface NeighborListRow {
   isRecord: boolean;
   person: PlanetNeighbor;
   record: NeighborGiftRecord | null;
-  recordIndex: number;
-  recordCount: number;
+  firstRecord: boolean;
+  lastRecord: boolean;
+  historyCount: number;
   expanded: boolean;
   hasConnectedRecords: boolean;
   deleting: boolean;
@@ -968,8 +969,8 @@ struct GiftRecordCard {
     id: '', neighborId: '', sentOn: '', giftName: '', catalogRef: null, createdAtMs: 0
   };
   @Prop deleting: boolean = false;
-  @Prop recordIndex: number = 0;
-  @Prop recordCount: number = 1;
+  @Prop firstRecord: boolean = true;
+  @Prop lastRecord: boolean = true;
   onEdit: (record: NeighborGiftRecord) => void = (_record: NeighborGiftRecord): void => {};
   onDelete: (record: NeighborGiftRecord) => void = (_record: NeighborGiftRecord): void => {};
 
@@ -1077,10 +1078,10 @@ struct GiftRecordCard {
       .padding({ left: 12, right: 10, top: 10, bottom: 10 })
       .backgroundColor(this.recordSurface())
       .borderRadius({
-        topLeft: this.recordIndex === 0 ? 16 : 6,
-        topRight: this.recordIndex === 0 ? 16 : 6,
-        bottomLeft: this.recordIndex === this.recordCount - 1 ? 16 : 6,
-        bottomRight: this.recordIndex === this.recordCount - 1 ? 16 : 6
+        topLeft: this.firstRecord ? 16 : 6,
+        topRight: this.firstRecord ? 16 : 6,
+        bottomLeft: this.lastRecord ? 16 : 6,
+        bottomRight: this.lastRecord ? 16 : 6
       })
       .border({ width: 1, color: this.palette().outlineSoft })
       .clip(true)
@@ -1403,52 +1404,68 @@ struct PlanetNeighborsPage {
     this.historyByNeighbor = grouped;
   }
 
+  private neighborRow(person: PlanetNeighbor, count: number): NeighborListRow {
+    const query = this.query.trim();
+    const expanded = this.isNeighborExpanded(person, query);
+    const key = 'n:' + neighborGiftKeyPart(person.id) + '|' + neighborGiftKeyPart(query) + '|' +
+      (expanded ? '1' : '0') + '|' + (this.historyReady ? '1' : '0') + '|' +
+      neighborGiftKeyPart(this.historyError) + '|' + count.toString();
+    return {
+      key: key, isRecord: false, person: person, record: null, historyCount: count,
+      firstRecord: false, lastRecord: false, expanded: expanded,
+      hasConnectedRecords: expanded && this.historyReady && count > 0, deleting: false
+    };
+  }
+
+  private giftRow(person: PlanetNeighbor, records: NeighborGiftRecord[], index: number): NeighborListRow {
+    const record = records[index];
+    const deleting = this.deletingId === record.id;
+    return {
+      key: 'r:' + neighborGiftKeyPart(person.id) + '|' +
+        neighborGiftRecordRenderKey(record, deleting, index, records.length),
+      isRecord: true, person: person, record: record, historyCount: 0,
+      firstRecord: index === 0, lastRecord: index === records.length - 1,
+      expanded: true, hasConnectedRecords: true, deleting: deleting
+    };
+  }
+
   private rebuildRows(): void {
-    const trimmedQuery: string = this.query.trim();
     const matched: PlanetNeighbor[] = this.results();
     this.resultCount = matched.length;
     const rows: NeighborListRow[] = [];
     for (const person of matched) {
-      const expanded: boolean = this.isNeighborExpanded(person, trimmedQuery);
-      const personRecords: NeighborGiftRecord[] = this.historyByNeighbor.get(person.id) ?? [];
-      const hasConnectedRecords: boolean = expanded && this.historyReady && personRecords.length > 0;
-      const neighborKey: string = 'n:' + neighborGiftKeyPart(person.id) + '|' +
-        neighborGiftKeyPart(trimmedQuery) + '|' +
-        (expanded ? '1' : '0') + '|' +
-        (this.historyReady ? '1' : '0') + '|' +
-        neighborGiftKeyPart(this.historyError) + '|' +
-        personRecords.length.toString();
-      rows.push({
-        key: neighborKey,
-        isRecord: false,
-        person: person,
-        record: null,
-        recordIndex: 0,
-        recordCount: personRecords.length,
-        expanded: expanded,
-        hasConnectedRecords: hasConnectedRecords,
-        deleting: false
-      });
-      if (hasConnectedRecords) {
-        for (let i: number = 0; i < personRecords.length; i++) {
-          const record: NeighborGiftRecord = personRecords[i];
-          const deleting: boolean = this.deletingId === record.id;
-          rows.push({
-            key: 'r:' + neighborGiftKeyPart(person.id) + '|' +
-              neighborGiftRecordRenderKey(record, deleting, i, personRecords.length),
-            isRecord: true,
-            person: person,
-            record: record,
-            recordIndex: i,
-            recordCount: personRecords.length,
-            expanded: true,
-            hasConnectedRecords: true,
-            deleting: deleting
-          });
+      const records: NeighborGiftRecord[] = this.historyByNeighbor.get(person.id) ?? [];
+      const header = this.neighborRow(person, records.length);
+      rows.push(header);
+      if (header.hasConnectedRecords) {
+        for (let i = 0; i < records.length; i++) {
+          rows.push(this.giftRow(person, records, i));
         }
       }
     }
     this.rowSource.setAll(rows);
+  }
+
+  // 按分组跳过展开的记录。异步操作完成时用户可能已切换筛选或折叠分组。
+  private headerIndex(neighborId: string): number {
+    let index = 0;
+    while (index < this.rowSource.totalCount()) {
+      const row = this.rowSource.getData(index);
+      if (row.person.id === neighborId) { return index; }
+      index += 1 + (row.hasConnectedRecords ? row.historyCount : 0);
+    }
+    return -1;
+  }
+
+  private refreshGiftRow(record: NeighborGiftRecord): void {
+    const header = this.headerIndex(record.neighborId);
+    if (header < 0 || !this.rowSource.getData(header).hasConnectedRecords) { return; }
+    const records = this.historyByNeighbor.get(record.neighborId);
+    if (records === undefined) { return; }
+    const index = records.findIndex((item: NeighborGiftRecord): boolean => item.id === record.id);
+    if (index < 0) { return; }
+    const row = this.giftRow(this.rowSource.getData(header).person, records, index);
+    this.rowSource.replaceAt(header + 1 + index, row, row.key);
   }
 
   private async refreshHistory(): Promise<void> {
@@ -1535,18 +1552,27 @@ struct PlanetNeighborsPage {
   }
 
   private removeLocal(id: string, neighborId: string): void {
-    const existing: NeighborGiftRecord[] | undefined = this.historyByNeighbor.get(neighborId);
-    if (existing === undefined) {
-      return;
+    const records = this.historyByNeighbor.get(neighborId);
+    if (records === undefined) { return; }
+    const index = records.findIndex((record: NeighborGiftRecord): boolean => record.id === id);
+    if (index < 0) { return; }
+    records.splice(index, 1);
+    if (records.length === 0) { this.historyByNeighbor.delete(neighborId); }
+
+    const header = this.headerIndex(neighborId);
+    if (header < 0) { return; }
+    const previous = this.rowSource.getData(header);
+    if (previous.hasConnectedRecords) {
+      this.rowSource.removeAt(header + 1 + index, 1);
+      // 仅首尾两条的圆角及间距依赖位置，中间行的键和对象均可保留。
+      if (records.length > 0 && (index === 0 || index === records.length)) {
+        const edge = index === 0 ? 0 : records.length - 1;
+        const row = this.giftRow(previous.person, records, edge);
+        this.rowSource.replaceAt(header + 1 + edge, row, row.key);
+      }
     }
-    const next: NeighborGiftRecord[] = existing.filter((record: NeighborGiftRecord): boolean =>
-      record.id !== id);
-    if (next.length === 0) {
-      this.historyByNeighbor.delete(neighborId);
-    } else {
-      this.historyByNeighbor.set(neighborId, next);
-    }
-    this.rebuildRows();
+    const updated = this.neighborRow(previous.person, records.length);
+    this.rowSource.replaceAt(header, updated, updated.key);
   }
 
   private async saveEditor(session: number, neighborId: string, recordId: string | null,
@@ -1586,7 +1612,7 @@ struct PlanetNeighborsPage {
       return;
     }
     this.deletingId = record.id;
-    this.rebuildRows();
+    this.refreshGiftRow(record);
     try {
       const removed: NeighborGiftRecord = await NeighborGiftHistoryStore.delete(record.id);
       if (!this.alive) {
@@ -1606,7 +1632,7 @@ struct PlanetNeighborsPage {
         return;
       }
       this.deletingId = '';
-      this.rebuildRows();
+      this.refreshGiftRow(record);
       this.showToast('删除失败（' + neighborGiftErrorText(error as Error) + '）');
     }
   }
@@ -1753,7 +1779,7 @@ struct PlanetNeighborsPage {
               query: this.query,
               expanded: row.expanded,
               hasConnectedRecords: row.hasConnectedRecords,
-              historyCount: row.recordCount,
+              historyCount: row.historyCount,
               historyReady: this.historyReady,
               historyError: this.historyError,
               onToggle: (): void => {
@@ -1768,8 +1794,8 @@ struct PlanetNeighborsPage {
               GiftRecordCard({
                 record: row.record,
                 deleting: row.deleting,
-                recordIndex: row.recordIndex,
-                recordCount: row.recordCount,
+                firstRecord: row.firstRecord,
+                lastRecord: row.lastRecord,
                 onEdit: (target: NeighborGiftRecord): void => {
                   this.openEditor(row.person, target);
                 },
@@ -1779,15 +1805,15 @@ struct PlanetNeighborsPage {
               })
             }
             .width('100%')
-            .padding({ left: 16, right: 16, bottom: row.recordIndex === row.recordCount - 1 ? 16 : 4 })
+            .padding({ left: 16, right: 16, bottom: row.lastRecord ? 16 : 4 })
             .backgroundColor(this.cardSurface)
-            .borderRadius({ bottomLeft: row.recordIndex === row.recordCount - 1 ? 20 : 0,
-              bottomRight: row.recordIndex === row.recordCount - 1 ? 20 : 0 })
-            .border({ width: { left: 1, right: 1, bottom: row.recordIndex === row.recordCount - 1 ? 1 : 0, top: 0 },
+            .borderRadius({ bottomLeft: row.lastRecord ? 20 : 0,
+              bottomRight: row.lastRecord ? 20 : 0 })
+            .border({ width: { left: 1, right: 1, bottom: row.lastRecord ? 1 : 0, top: 0 },
               color: withAlpha(this.accent(), 0.10) })
           }
         }
-        .margin({ bottom: row.hasConnectedRecords && (!row.isRecord || row.recordIndex !== row.recordCount - 1) ? 0 : 12 })
+        .margin({ bottom: row.hasConnectedRecords && (!row.isRecord || !row.lastRecord) ? 0 : 12 })
       }, (row: NeighborListRow): string => row.key)
       if (this.resultCount === 0) {
         ListItem() {

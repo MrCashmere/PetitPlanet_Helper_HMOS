@@ -335,6 +335,7 @@ export struct PlanetRecipesPage {
   }
 
   private lookupTag(tag: string, expanded: boolean): void {
+    if (this.searchOpen && this.searchDebounceTimer >= 0) { return; }
     this.detailOpen = false;
     if (this.searchOpen) { this.closeSearch(); }
     this.group = 'all'; this.category = 'all'; this.catalogQuality = '全部品质'; this.setsOnly = false;

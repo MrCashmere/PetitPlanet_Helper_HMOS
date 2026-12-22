@@ -1,10 +1,11 @@
 import { MaterialSheetPanel, MaterialCard } from './MaterialCard';
-import { AppSettingsStore } from '../storage/AppSettingsStore';
-import { ACCENT_PRESETS, AccentPreset, ExpressiveTokens, applyAppTheme, mixHex, normalizeAccentList, withAlpha,
+import { AccentSettings, AppSettingsStore } from '../storage/AppSettingsStore';
+import { ACCENT_PRESETS, AccentPreset, ExpressiveTokens, applyAppTheme, resolveAccentColor, mixHex, normalizeAccentList, withAlpha,
   onAccentColor } from '../utils/DesignTokens';
 import { ExpressiveBentoCard } from './ExpressiveDecor';
 import { AboutFlowerMark } from './AboutCelestialCanvas';
 import { immersiveMaterialUsable } from '../utils/SystemMaterial';
+import { Logger } from '../utils/Logger';
 import { star } from './ValleyCanvas';
 
 @Component
@@ -25,25 +26,51 @@ export struct ThemeSettingsPane {
   private canvas = new CanvasRenderingContext2D(new RenderingContextSettings(true));
   aboutToAppear(): void { this.custom=normalizeAccentList(AppSettingsStore.getStringArray('accentCustomList',[])); }
   private valid(): boolean { return /^[0-9a-fA-F]{6}$/.test(this.input); }
-  private choose(key: string, color: string): void {
-    AppSettingsStore.setString('accentKey',key);
-    if (key==='custom') { AppSettingsStore.setString('accentCustom',color); }
-    AppStorage.setOrCreate('accentKey',key); applyAppTheme(this.dark,color);
-    AppSettingsStore.flushPending(); this.preview(color);
+  private async save(change: (current: AccentSettings) => AccentSettings): Promise<boolean> {
+    let saved: AccentSettings;
+    try {
+      saved = await AppSettingsStore.updateAccent(change);
+    } catch (_) {
+      try {
+        this.getUIContext().getPromptAction().showToast({ message: '保存失败，请重试' });
+      } catch (_) {
+        Logger.warn('主题设置保存失败');
+      }
+      return false;
+    }
+    this.custom = saved.list;
+    const color = resolveAccentColor(saved.key, saved.custom);
+    AppStorage.setOrCreate('accentKey', saved.key);
+    applyAppTheme(this.dark, color);
+    this.preview(color);
+    return true;
   }
-  private save(list: string[]): void {
-    this.custom=list; AppSettingsStore.setStringArray('accentCustomList',list);
-    AppSettingsStore.flushPending();
+  private choose(key: string, color: string): Promise<boolean> {
+    return this.save((current: AccentSettings): AccentSettings => {
+      const list = normalizeAccentList(current.list);
+      if (key === 'custom') {
+        const hex = color.slice(1);
+        if (!list.includes(hex)) { list.push(hex); }
+        current.custom = color;
+      }
+      return { key: key, custom: current.custom, list: list };
+    });
   }
-  private add(): void {
+  private async add(): Promise<void> {
     if (!this.valid()) { return; }
-    const hex=this.input.toUpperCase();
-    if (!this.custom.includes(hex)) { this.save(this.custom.concat([hex])); }
-    this.choose('custom','#'+hex); this.adding=false;
+    const input = this.input;
+    if (await this.choose('custom', '#' + input.toUpperCase()) && this.input === input) {
+      this.adding = false;
+    }
   }
   private remove(hex: string): void {
-    if (this.selectionKey==='custom' && this.accent==='#'+hex) { this.choose('harmony','#0A59F7'); }
-    this.save(this.custom.filter(value => value!==hex));
+    this.save((current: AccentSettings): AccentSettings => {
+      if (current.key === 'custom' && current.custom.toUpperCase() === '#' + hex) {
+        current.key = 'harmony';
+      }
+      current.list = normalizeAccentList(current.list).filter(value => value !== hex);
+      return current;
+    });
   }
   private preview(color: string): void {
     const c=this.canvas; const w=c.width/2; const h=c.height;

@@ -257,3 +257,58 @@ for (const initial of ['["A"]', null]) {
   assert.equal(timers.size, 0);
 }
 console.log('标记持久化通过，覆盖普通/标记串行落盘、回滚失败隔离、待落盘恢复、独立在途重入读、损坏数据与并发连点');
+
+// 直接驱动主题面板，验证瞬时读取失败、半次写入、回滚和重试。
+{
+  const { control, memory, disk, AppSettingsStore } = fixture(null);
+  const list = 'accentCustomList';
+  for (const target of [memory, disk]) {
+    target.set(list, '["123456"]');
+    target.set('accentKey', 'harmony');
+  }
+  const source = name => readFileSync(new URL('../../entry/src/main/ets/' + name + '.ets', import.meta.url), 'utf8');
+  const pane = source('components/ThemeSettingsPane');
+  const tokens = source('utils/DesignTokens');
+  const normalize = tokens.slice(tokens.indexOf('export function normalizeAccentList'), tokens.indexOf('export function withAlpha')) +
+    tokens.slice(tokens.indexOf('export function normalizeAccentHex'), tokens.indexOf('export function normalizeAccentKey'));
+  let applied = '', errors = 0;
+  const page = runInNewContext(stripTypeScriptTypes(normalize.replaceAll('export ', '') + 'class Pane {\n' +
+    pane.slice(pane.indexOf('  aboutToAppear()'), pane.indexOf('  private preview(')) + 'preview(){} }\nnew Pane()'), {
+    AppSettingsStore, AppStorage: { setOrCreate() {} },
+    resolveAccentColor: (key, hex) => key === 'custom' ? hex : '#0A59F7',
+    applyAppTheme: (_, color) => { applied = color; }
+  });
+  page.getUIContext = () => ({ getPromptAction: () => ({ showToast() { errors++; } }) });
+  control.fail = 'read';
+  page.aboutToAppear();
+  control.fail = '';
+  page.input = 'aabbcc';
+  page.adding = true;
+  await page.add();
+  assert.equal(applied, '#AABBCC');
+  assert.equal(disk.get(list), '["123456","AABBCC"]');
+  assert.equal(disk.get('accentCustom'), applied);
+  assert.equal(disk.get('accentKey'), 'custom');
+  assert.equal(control.flushes, 1);
+  page.adding = true;
+  page.input = 'EEEEEE';
+  for (const failure of ['read', 'put', 'flush']) {
+    control.failPutKey = failure === 'put' ? list : '';
+    control.fail = failure === 'put' ? '' : failure;
+    await page.add();
+    assert.deepEqual(memory, disk);
+    assert.equal(applied, '#AABBCC');
+    assert.ok(page.adding);
+    assert.deepEqual([...page.custom], ['123456', 'AABBCC']);
+  }
+  assert.equal(errors, 3);
+  control.fail = '';
+  await page.add();
+  assert.equal(applied, '#EEEEEE');
+  page.remove('EEEEEE');
+  await setImmediate();
+  assert.equal(disk.get(list), '["123456","AABBCC"]');
+  assert.equal(disk.get('accentKey'), 'harmony');
+  assert.equal(applied, '#0A59F7');
+}
+console.log('主题设置事务与失败重试通过');
