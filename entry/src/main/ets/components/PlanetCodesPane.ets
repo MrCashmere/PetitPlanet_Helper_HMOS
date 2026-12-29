@@ -23,8 +23,9 @@ export struct PlanetCodesPane {
   @StorageProp('accentColor') accent: string = '#0A59F7';
   @StorageProp('primaryInk') ink: string = '#1A1A1A';
   @StorageProp('usedCodes') used: string[] = [];
+  @StorageProp('codeNowMs') codeNowMs: number = Date.now();
   @State region: string = '全部';
-  @State filter: string = '全部';
+  @State filter: string = '未过期';
   @State focus: string = '';
   @State copied: string = '';
   @State serial: number = 0;
@@ -57,16 +58,25 @@ export struct PlanetCodesPane {
     clearTimeout(this.resetTimer);
     clearTimeout(this.retryTimer);
   }
+  private selectedFilter(): string {
+    if (this.focus && PLANET_CODES.some(row => row.code === this.focus && row.isExpired(this.codeNowMs))) {
+      return '已过期';
+    }
+    return this.filter;
+  }
   private rows(): PlanetCode[] {
+    const filter = this.selectedFilter();
     return PLANET_CODES.filter(row => (this.focus === '' || this.focus === row.code) &&
       (this.region === '全部' || row.region === this.region) &&
-      (this.filter === '全部' || (this.filter === '未标记' && !this.used.includes(row.code)) ||
-       (this.filter === '效期未确认' && row.expiry === '效期未确认') ||
-       (this.filter === '限时礼包' && row.expiry !== '效期未确认')));
+      row.isExpired(this.codeNowMs) === (filter === '已过期') &&
+      (filter !== '未标记' || !this.used.includes(row.code)) &&
+      (filter !== '效期未确认' || !row.hasDeadline()) &&
+      (filter !== '限时礼包' || row.hasDeadline()));
   }
   private unused(forExport: boolean = true): string[] {
     if (!this.marksReady) { return []; }
-    return this.rows().filter(row => !this.used.includes(row.code) &&
+    const now = forExport ? Date.now() : this.codeNowMs;
+    return this.rows().filter(row => !row.isExpired(now) && !this.used.includes(row.code) &&
       (!forExport || !PlanetCodeStore.marking(row.code))).map(row => row.code);
   }
   private async copy(text: string, key: string): Promise<void> {
@@ -114,7 +124,8 @@ export struct PlanetCodesPane {
         }) {
           Text(row.code).fontFamily('monospace').fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.ink)
           this.badge(row.region,this.accent)
-          this.badge(row.expiry,row.expiry === '效期未确认' ? this.ink : '#D98A00')
+          if (row.isExpired(this.codeNowMs)) { this.badge('已过期','#D94848') }
+          this.badge(row.expiry,row.hasDeadline() ? '#D98A00' : this.ink)
         }
         Row({space:8}) {
           Text(row.reward).fontSize(14).fontColor(this.ink).layoutWeight(1)
@@ -143,8 +154,8 @@ export struct PlanetCodesPane {
           Column({space:8}) {
             Scroll() {
               Row({space:6}) {
-                ForEach(['全部','效期未确认','限时礼包','未标记'], (word:string) => {
-                  SelectChip({label:word,selected:this.filter===word,materialEnabled:false,
+                ForEach(['未过期','已过期','效期未确认','限时礼包','未标记'], (word:string) => {
+                  SelectChip({label:word,selected:this.selectedFilter()===word,materialEnabled:false,
                     onSelect:() => { this.filter=word; this.focus=''; }})
                 })
               }
@@ -155,11 +166,13 @@ export struct PlanetCodesPane {
                 Button(this.focus+' ×',{buttonStyle:ButtonStyleMode.TEXTUAL}).fontSize(12).onClick(() => {this.focus='';})
               }
               Blank()
-              Button(this.copied==='batch'?'已复制':'复制未用',{buttonStyle:ButtonStyleMode.TEXTUAL})
-                .enabled(!this.marksReady || this.unused(false).length > 0).onClick(() => {
-                  if (!this.marksReady) { this.refreshMarks(); return; }
-                  this.copy(this.unused().join('\n'), 'batch');
-                })
+              if (this.selectedFilter() !== '已过期') {
+                Button(this.copied==='batch'?'已复制':'复制未用',{buttonStyle:ButtonStyleMode.TEXTUAL})
+                  .enabled(!this.marksReady || this.unused(false).length > 0).onClick(() => {
+                    if (!this.marksReady) { this.refreshMarks(); return; }
+                    this.copy(this.unused().join('\n'), 'batch');
+                  })
+              }
             }.width('100%')
           }
         }

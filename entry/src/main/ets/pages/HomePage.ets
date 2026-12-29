@@ -43,6 +43,7 @@ struct HomePage {
   @StorageProp('appForeground') @Watch('syncGrip') foreground: boolean = false;
   @StorageProp('giftRevision') @Watch('refreshGifts') giftRevision: number = 0;
   @StorageProp('usedCodes') used: string[] = [];
+  @StorageProp('codeNowMs') codeNowMs: number = Date.now();
   @StorageProp('pageBackground') bg: string = '#DCEAF8';
   @StorageProp('primaryInk') ink: string = '#1A1A1A';
   @StorageProp('accentColor') accent: string = '#0A59F7';
@@ -271,7 +272,10 @@ struct HomePage {
   private summary(kind: number): string {
     if (kind===1) { return PLANET_FLOWERS.length+' 品种 · '+this.crosses+' 配方'; }
     if (kind===2) { return '已解锁 '+this.marked+' / '+this.total; }
-    if (kind===3) { return '未标记 '+(PLANET_CODES.length-this.used.length)+' 条'; }
+    if (kind===3) {
+      const unused = PLANET_CODES.filter(row => !row.isExpired(this.codeNowMs) && !this.used.includes(row.code));
+      return '未标记 '+unused.length+' 条';
+    }
     return this.catalogGroups+' 大分类';
   }
   @Builder

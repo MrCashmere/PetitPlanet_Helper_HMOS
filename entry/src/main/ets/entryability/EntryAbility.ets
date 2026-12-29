@@ -11,6 +11,7 @@ import { applyAppTheme, normalizeAccentKey, resolveAccentColor } from '../utils/
 export default class EntryAbility extends UIAbility {
   private insetsListener: (() => void) | null = null;
   private mainWindow: window.Window | null = null;
+  private codeTimer: number = -1;
 
   onCreate(): void {
     setAppContext(this.context);
@@ -134,10 +135,25 @@ export default class EntryAbility extends UIAbility {
     this.mainWindow = null;
   }
 
-  onDestroy(): void { AppSettingsStore.stopRetry(); }
+  onDestroy(): void {
+    clearTimeout(this.codeTimer);
+    AppSettingsStore.stopRetry();
+  }
 
-  onForeground(): void { AppStorage.setOrCreate('appForeground', true); }
+  // 首页和兑换码页共用一个时钟，回到前台时立即校准。
+  private refreshCodeTime(): void {
+    clearTimeout(this.codeTimer);
+    const now = Date.now();
+    AppStorage.setOrCreate('codeNowMs', now);
+    this.codeTimer = setTimeout((): void => this.refreshCodeTime(), 60000 - now % 60000);
+  }
+
+  onForeground(): void {
+    this.refreshCodeTime();
+    AppStorage.setOrCreate('appForeground', true);
+  }
   onBackground(): void {
+    clearTimeout(this.codeTimer);
     AppStorage.setOrCreate('appForeground', false);
     AppSettingsStore.flushPending();
   }

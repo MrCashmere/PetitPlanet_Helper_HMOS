@@ -300,3 +300,87 @@ timers.get(search.searchDebounceTimer)();
 search.lookupTag('鱼类', false);
 assert.ok(!search.searchOpen && search.keyword === '' && search.catalogTag === '鱼类');
 console.log('图鉴防抖期间旧标签不可选，刷新后可正常跳转');
+
+{
+  // 直接执行页面筛选和复制方法，分别控制页面时间与点击时间。
+  const pane = source('components/PlanetCodesPane');
+  const model = source('models/PlanetCodes').replace(/\bexport /g, '');
+  const catalog = evaluate(model + '\nPLANET_CODES', {});
+  let now = Date.parse('2026-12-31T15:58:59.999Z');
+  const used = ['XBGD1204', 'PTPL1204', 'XBGDtapHP'];
+  const env = {
+    PLANET_CODES: catalog, PlanetCodeStore: { marking: () => false },
+    Date: { now: () => now }
+  };
+  const codes = evaluate('class Pane {\n' + block(pane, '  private selectedFilter()', '  private async copy(') +
+    '}\nnew Pane()', env);
+  const dashboard = evaluate('class Home {\n' + block(home, '  private summary(', '  @Builder') +
+    '}\nnew Home()', env);
+  Object.assign(codes, { used, focus: '', region: '全部', marksReady: true });
+  const rows = (filter, ms = now) => {
+    Object.assign(codes, { filter, codeNowMs: ms });
+    return [...codes.rows()].map(row => row.code);
+  };
+  let last = 0;
+  for (const [utc, total] of [
+    ['2026-12-31T15:59:00Z', 3], ['2027-01-03T02:00:00Z', 5], ['2027-01-05T15:59:00Z', 7],
+    ['2027-02-14T15:59:00Z', 8], ['2027-02-24T15:59:00Z', 14]
+  ]) {
+    now = Date.parse(utc);
+    assert.equal(rows('已过期', now - 1).length, last);
+    const expired = rows('已过期');
+    assert.equal(expired.length, total);
+    assert.deepEqual([...codes.unused()], []);
+    const active = rows('未过期');
+    assert.equal(new Set([...active, ...expired]).size, 34);
+    assert.equal(active.length, 34 - total);
+    const unused = active.filter(code => !used.includes(code));
+    assert.deepEqual([...codes.unused()], unused);
+    assert.deepEqual(rows('未标记'), unused);
+    assert.equal(rows('效期未确认').length, 20);
+    assert.equal(rows('限时礼包').length, 14 - total);
+    Object.assign(dashboard, { used, codeNowMs: now });
+    assert.equal(dashboard.summary(3), '未标记 ' + unused.length + ' 条');
+    last = total;
+  }
+  now = Date.parse('2027-01-03T02:00:00Z');
+  codes.region = '国服';
+  codes.used = [];
+  assert.ok(rows('未过期', now - 1).includes('XBGD1204'));
+  assert.ok(!codes.unused().includes('XBGD1204'), '点击复制时重新读时钟，避免上一帧的已过期码被复制');
+  assert.ok(codes.unused().includes('XBGD1204CC'));
+  assert.deepEqual(rows('已过期'), ['XBGD1204', 'ABP43HSNWSGE']);
+  codes.focus = 'XBGD1204';
+  assert.deepEqual(rows('未过期'), ['XBGD1204'], '搜索可定位到已过期记录');
+  assert.equal(codes.selectedFilter(), '已过期');
+  assert.deepEqual([...codes.unused()], []);
+  assert.deepEqual(used, ['XBGD1204', 'PTPL1204', 'XBGDtapHP']);
+
+  const ability = source('entryability/EntryAbility');
+  const storage = new Map();
+  const scheduled = new Map();
+  let id = 0;
+  const app = evaluate('class Ability {\n' + block(ability, '  onDestroy()', '\n}') + '\n}\nnew Ability()', {
+    Date: { now: () => now }, AppSettingsStore: { stopRetry() {}, flushPending() {} },
+    AppStorage: { setOrCreate(key, value) { storage.set(key, value); } },
+    setTimeout(cb, delay) { scheduled.set(++id, { cb, delay }); return id; },
+    clearTimeout(key) { scheduled.delete(key); }
+  });
+  now--;
+  app.onForeground();
+  app.onForeground();
+  assert.equal(scheduled.size, 1);
+  assert.equal(scheduled.get(id).delay, 1);
+  now++;
+  scheduled.get(id).cb();
+  assert.equal(storage.get('codeNowMs'), now);
+  assert.equal(scheduled.get(id).delay, 60000);
+  app.onBackground();
+  assert.equal(scheduled.size, 0);
+  now += 3600000;
+  app.onForeground();
+  assert.equal(storage.get('codeNowMs'), now);
+  app.onDestroy();
+  assert.equal(scheduled.size, 0);
+  console.log('兑换码 5 个北京时间截止点、34 条分类、搜索定位、首页计数、跨期复制和前后台刷新通过');
+}

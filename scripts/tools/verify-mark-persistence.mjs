@@ -98,6 +98,9 @@ function fixture(initial = '["A"]', openFailures = 0, catalog = ['A','B','C'].ma
   const saved = ['XBGD1204', 'XBGDtapHP', 'PTPL1204'];
   const { PlanetCodeStore, control } = fixture(JSON.stringify(saved), 0, catalog);
   assert.deepEqual([...PlanetCodeStore.used()], saved, '新版按原码值读回已用记录，不与同前缀码混淆');
+  const expired = catalog.filter(row => row.isExpired(Date.UTC(2027, 0, 3, 2)));
+  assert.deepEqual([...expired].filter(row => PlanetCodeStore.used().includes(row.code)).map(row => row.code),
+    ['XBGD1204', 'PTPL1204'], '失效只改变归类，已使用记录仍可读回');
   assert.equal(control.writes, 0);
   assert.deepEqual([...await PlanetCodeStore.toggle('XBGD1204CC', true)], [saved[0], 'XBGD1204CC', ...saved.slice(1)]);
 }
@@ -448,13 +451,13 @@ for (const failures of [1, 3, 6]) {
   const gifts = source('pages/PlanetNeighborsPage');
   const methods = (src, start, end) => src.slice(src.indexOf(start), src.indexOf(end, src.indexOf(start)));
   const context = {
-    PlanetCodeStore, PlanetGiftStore, PLANET_CODES: ['A','B','C'].map(code => ({code})),
+    PlanetCodeStore, PlanetGiftStore, PLANET_CODES: ['A','B','C'].map(code => ({code, isExpired: () => false})),
     AppStorage: { setOrCreate: (k, v) => ui.set(k, v) }, setTimeout: () => 1, clearTimeout() {}
   };
   const make = body => runInNewContext(stripTypeScriptTypes('class Pane {\n' + body + '}\nnew Pane()'), { ...context });
   const codes = make(methods(pane, '  aboutToAppear()', '  private async copy(') +
     methods(pane, '  private toggleUsed(', '  @Builder'));
-  Object.assign(codes, { initialCode: '', region: '全部', filter: '全部' });
+  Object.assign(codes, { initialCode: '', region: '全部', filter: '未过期', codeNowMs: Date.now() });
   Object.defineProperty(codes, 'used', { get: () => ui.get('usedCodes') });
   const card = make(methods(gifts, '  private restore(retry:', '  private highlight('));
   Object.assign(card, { person, alive: true });

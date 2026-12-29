@@ -1,9 +1,28 @@
+// 只识别完整的北京时间；不让设备时区或日期自动进位改变截止时刻。
+function beijingDeadline(text: string): number | null {
+  const parts = /^至 (\d{4})\.(\d{2})\.(\d{2}) (\d{2}):(\d{2})（北京时间）$/.exec(text);
+  if (parts === null) { return null; }
+  const year = Number(parts[1]);
+  const month = Number(parts[2]) - 1;
+  const day = Number(parts[3]);
+  const hour = Number(parts[4]);
+  const minute = Number(parts[5]);
+  const value = Date.UTC(year, month, day, hour, minute);
+  const date = new Date(value);
+  if (date.getUTCFullYear() !== year || date.getUTCMonth() !== month || date.getUTCDate() !== day ||
+    date.getUTCHours() !== hour || date.getUTCMinutes() !== minute) {
+    return null;
+  }
+  return value - 8 * 60 * 60 * 1000;
+}
+
 export class PlanetCode {
   code: string;
   reward: string;
   tag: string;
   expiry: string;
   region: string;
+  private deadline: number | null;
 
   constructor(code: string, reward: string, tag: string,
     expiry: string, region: string) {
@@ -12,6 +31,15 @@ export class PlanetCode {
     this.tag = tag;
     this.expiry = expiry;
     this.region = region;
+    this.deadline = beijingDeadline(expiry);
+  }
+
+  hasDeadline(): boolean {
+    return this.deadline !== null;
+  }
+
+  isExpired(nowMs: number): boolean {
+    return this.deadline !== null && nowMs >= this.deadline;
   }
 }
 export const PLANET_CODES: PlanetCode[] = [
