@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { stripTypeScriptTypes } from 'node:module';
 import { setImmediate } from 'node:timers/promises';
@@ -11,7 +12,7 @@ const sources = ['AppSettingsStore', 'PlanetCodeStore', 'PlanetGiftStore'].map(n
 const script = stripTypeScriptTypes(sources) + '\n;({AppSettingsStore,PlanetCodeStore,PlanetGiftStore})';
 const person = { name: '测试', markable: () => ['A', 'B', 'C'] };
 
-function fixture(initial = '["A"]', openFailures = 0) {
+function fixture(initial = '["A"]', openFailures = 0, catalog = ['A','B','C'].map(code => ({code}))) {
   const keys = ['svCodes.v1', 'svGift.v1.测试'];
   const disk = new Map(initial === null ? [] : keys.map(key => [key, initial]));
   const memory = new Map(disk);
@@ -49,12 +50,32 @@ function fixture(initial = '["A"]', openFailures = 0) {
       return prefs;
     } }, Logger: { warn() {} },
     AppStorage: { get: key => ui.get(key), setOrCreate: (key, val) => ui.set(key, val) },
-    PLANET_CODES: ['A','B','C'].map(code => ({code})),
+    PLANET_CODES: catalog,
     setTimeout(cb) { const id = nextTimer++; timers.set(id, cb); return id; },
     clearTimeout(id) { timers.delete(id); }
   });
   stores.AppSettingsStore.init({}, () => control.recovered++);
   return { ...stores, control, ui, memory, disk, timers };
+}
+
+{
+  const model = readFileSync(new URL('../../entry/src/main/ets/models/PlanetCodes.ets', import.meta.url), 'utf8');
+  const catalog = runInNewContext(stripTypeScriptTypes(model.replace(/\bexport /g, '') + '\nPLANET_CODES'));
+  const keys = catalog.map(row => row.code).join('\n');
+  assert.equal(createHash('sha256').update(keys).digest('hex'),
+    'f8bf4eb759890b050f89d6ef53cf9a082edc8eff9668b17d1dc30c0bd6567429', '保留原有 22 个码值及顺序');
+  const preview = catalog.find(row => row.code === 'XBGD1204');
+  assert.equal(preview.expiry, '至 2027.01.03 10:00（北京时间）');
+  assert.equal(preview.reward, '奇物海哨*10');
+  assert.equal(preview.region, '国服');
+  assert.equal(catalog.find(row => row.code === 'PTPL1204').expiry, preview.expiry);
+  assert.equal(catalog.find(row => row.code === 'XBGDGOGO').expiry, '至 2027.01.05 23:59（北京时间）');
+  assert.equal(catalog.find(row => row.code === 'XBGD1204CC').expiry, '效期未确认');
+  const saved = ['XBGD1204', 'XBGDtapHP', 'PTPL1204'];
+  const { PlanetCodeStore, control } = fixture(JSON.stringify(saved), 0, catalog);
+  assert.deepEqual([...PlanetCodeStore.used()], saved, '新版按原码值读回已用记录，不与同前缀码混淆');
+  assert.equal(control.writes, 0);
+  assert.deepEqual([...await PlanetCodeStore.toggle('XBGD1204CC', true)], [saved[0], 'XBGD1204CC', ...saved.slice(1)]);
 }
 
 for (const target of ['codes', 'gifts']) {

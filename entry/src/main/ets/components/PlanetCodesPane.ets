@@ -61,8 +61,8 @@ export struct PlanetCodesPane {
     return PLANET_CODES.filter(row => (this.focus === '' || this.focus === row.code) &&
       (this.region === '全部' || row.region === this.region) &&
       (this.filter === '全部' || (this.filter === '未标记' && !this.used.includes(row.code)) ||
-       (this.filter === '长期有效' && row.expiry === '长期有效') ||
-       (this.filter === '限时礼包' && row.expiry !== '长期有效')));
+       (this.filter === '效期未确认' && row.expiry === '效期未确认') ||
+       (this.filter === '限时礼包' && row.expiry !== '效期未确认')));
   }
   private unused(forExport: boolean = true): string[] {
     if (!this.marksReady) { return []; }
@@ -114,7 +114,7 @@ export struct PlanetCodesPane {
         }) {
           Text(row.code).fontFamily('monospace').fontSize(17).fontWeight(FontWeight.Bold).fontColor(this.ink)
           this.badge(row.region,this.accent)
-          this.badge(row.expiry,row.expiry==='长期有效'?'#1AAB6A':'#D98A00')
+          this.badge(row.expiry,row.expiry === '效期未确认' ? this.ink : '#D98A00')
         }
         Row({space:8}) {
           Text(row.reward).fontSize(14).fontColor(this.ink).layoutWeight(1)
@@ -143,7 +143,7 @@ export struct PlanetCodesPane {
           Column({space:8}) {
             Scroll() {
               Row({space:6}) {
-                ForEach(['全部','长期有效','限时礼包','未标记'], (word:string) => {
+                ForEach(['全部','效期未确认','限时礼包','未标记'], (word:string) => {
                   SelectChip({label:word,selected:this.filter===word,materialEnabled:false,
                     onSelect:() => { this.filter=word; this.focus=''; }})
                 })
