@@ -61,9 +61,33 @@ function fixture(initial = '["A"]', openFailures = 0, catalog = ['A','B','C'].ma
 {
   const model = readFileSync(new URL('../../entry/src/main/ets/models/PlanetCodes.ets', import.meta.url), 'utf8');
   const catalog = runInNewContext(stripTypeScriptTypes(model.replace(/\bexport /g, '') + '\nPLANET_CODES'));
-  const keys = catalog.map(row => row.code).join('\n');
+  const added = [
+    'ABP43HSNWSGE', 'QB6TGE3Q4R4V', 'PEPXMAS1225', 'PTPLCOZYGIFT',
+    '9ANAGW395R5Z', 'PTPL1204MIRALA', 'PTPL1204WINX', 'PTPL1204PLANET',
+    'PTPL1204LOOPY', 'PTPL1204LIFESIM', 'PTPL1204GA', 'PTPL1204LIFE3'
+  ];
+  const all = [...catalog].map(row => row.code);
+  assert.equal(new Set(all.map(code => code.toUpperCase())).size, 34);
+  assert.deepEqual(all.filter(code => added.includes(code)), added);
+  const previous = all.filter(code => !added.includes(code));
+  const keys = previous.join('\n');
   assert.equal(createHash('sha256').update(keys).digest('hex'),
     'f8bf4eb759890b050f89d6ef53cf9a082edc8eff9668b17d1dc30c0bd6567429', '保留原有 22 个码值及顺序');
+  const domestic = [...catalog].filter(row => row.region === '国服');
+  assert.equal(domestic.length, 16);
+  assert.equal(catalog.filter(row => row.region === '国际服').length, 18);
+  assert.equal(catalog.filter(row => row.expiry === '效期未确认').length, 20);
+  const gift = domestic.find(row => row.code === 'ABP43HSNWSGE');
+  assert.equal(gift.reward, '露芽*60');
+  assert.equal(gift.expiry, '至 2026.12.31 23:59（北京时间）');
+  const upgrade = fixture(JSON.stringify(previous), 0, catalog);
+  const used = [...upgrade.PlanetCodeStore.used()];
+  assert.deepEqual(used, previous);
+  assert.equal(upgrade.control.writes, 0);
+  assert.deepEqual(all.filter(code => !used.includes(code)), added);
+  await upgrade.PlanetCodeStore.toggle(gift.code, true);
+  const reopened = fixture(upgrade.disk.get('svCodes.v1'), 0, catalog);
+  assert.deepEqual([...reopened.PlanetCodeStore.used()], all.filter(code => used.includes(code) || code === gift.code));
   const preview = catalog.find(row => row.code === 'XBGD1204');
   assert.equal(preview.expiry, '至 2027.01.03 10:00（北京时间）');
   assert.equal(preview.reward, '奇物海哨*10');
